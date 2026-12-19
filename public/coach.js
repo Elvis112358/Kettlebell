@@ -1,7 +1,67 @@
 import * as T from '/three.js'
 const V=(...v)=>new T.Vector3(...v), Y=V(0,1,0), by=id=>document.getElementById(id)
 const scene=new T.Scene(), cam=new T.OrthographicCamera(-1,1,1,-1,.01,20)
-const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
+// Orthographic CPU path for devices without WebGL. Reuses the same posed meshes and camera.
+function software(){
+ const domElement=document.createElement('canvas'),ctx=domElement.getContext('2d')
+ let img,depth,w,h,points=new Float32Array(0)
+ const view=new T.Matrix4(),normal=new T.Matrix3(),rgb=new T.Color()
+ function setSize(width,height){
+  const scale=Math.min(1.6,580/Math.max(width,height))
+  w=domElement.width=Math.round(width*scale);h=domElement.height=Math.round(height*scale)
+  domElement.style.width=width+'px';domElement.style.height=height+'px'
+  img=ctx.createImageData(w,h);depth=new Float32Array(w*h)
+ }
+ function render(scene,camera){
+  if(!img)return
+  img.data.fill(0);depth.fill(Infinity)
+  scene.updateMatrixWorld();camera.updateMatrixWorld()
+  const pv=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  scene.traverseVisible(o=>{
+   if(!o.isMesh||o.material.transparent)return
+   const g=o.geometry,m=o.material,pos=g.attributes.position.array,nor=g.attributes.normal.array,ix=g.index.array
+   view.multiplyMatrices(pv,o.matrixWorld);normal.getNormalMatrix(o.matrixWorld)
+   const v=view.elements,b=normal.elements
+   if(points.length<pos.length*4/3)points=new Float32Array(pos.length*4/3)
+   rgb.copy(m.color).add(m.emissive.clone().multiplyScalar(m.emissiveIntensity)).convertLinearToSRGB().multiplyScalar(255)
+   for(let i=0,j=0;i<pos.length;i+=3,j+=4){
+    let x=pos[i],y=pos[i+1],z=pos[i+2]
+    points[j]=(1+v[0]*x+v[4]*y+v[8]*z+v[12])*w/2
+    points[j+1]=(1-v[1]*x-v[5]*y-v[9]*z-v[13])*h/2
+    points[j+2]=v[2]*x+v[6]*y+v[10]*z+v[14]
+    x=nor[i];y=nor[i+1];z=nor[i+2]
+    const nx=b[0]*x+b[3]*y+b[6]*z,ny=b[1]*x+b[4]*y+b[7]*z,nz=b[2]*x+b[5]*y+b[8]*z
+    points[j+3]=.55+(.22*ny+.46*Math.max(0,.4*nx+.68*ny+.59*nz)+.39*Math.max(0,-.44*nx+.54*ny-.7*nz))/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
+   }
+   for(let i=0;i<ix.length;i+=3){
+    const a=ix[i]*4,d=ix[i+1]*4,c=ix[i+2]*4
+    const x=points[a],y=points[a+1],u=points[d]-x,v=points[d+1]-y,r=points[c]-x,s=points[c+1]-y,det=u*s-v*r
+    if(det>=-.0001)continue
+    const l=Math.max(0,Math.floor(x+Math.min(0,u,r))),right=Math.min(w-1,Math.ceil(x+Math.max(0,u,r)))
+    const top=Math.max(0,Math.floor(y+Math.min(0,v,s))),bottom=Math.min(h-1,Math.ceil(y+Math.max(0,v,s)))
+    for(let j=top;j<=bottom;j++)for(let k=l;k<=right;k++){
+     const f=((k-x)*s-(j-y)*r)/det,g=((j-y)*u-(k-x)*v)/det,e=1-f-g
+     if(f<-.00001||g<-.00001||e<-.00001)continue
+     const t=j*w+k,z=e*points[a+2]+f*points[d+2]+g*points[c+2]
+     if(z>=depth[t])continue
+     depth[t]=z
+     const shade=e*points[a+3]+f*points[d+3]+g*points[c+3]
+     img.data[4*t]=shade*rgb.r;img.data[4*t+1]=shade*rgb.g;img.data[4*t+2]=shade*rgb.b;img.data[4*t+3]=255
+    }
+   }
+  })
+  ctx.putImageData(img,0,0)
+  const p=V(0,0,.035).project(camera),radius=.46*w/(camera.right-camera.left)
+  ctx.globalCompositeOperation='destination-over'
+  ctx.beginPath();ctx.ellipse(w*(p.x+1)/2,h*(1-p.y)/2,radius,radius*.15,0,0,Math.PI*2)
+  ctx.fillStyle='#090909a0';ctx.fill();ctx.strokeStyle='#58585a';ctx.stroke()
+  ctx.globalCompositeOperation='source-over'
+ }
+ return {domElement,render,setSize,setPixelRatio(){},setClearColor(){},cpu:true}
+}
+let renderer
+try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}catch{renderer=software()}
+
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.setClearColor(0,0)
 const palette={}
@@ -140,6 +200,7 @@ function draw(){
 }
 function loop(now){
  if(!host?.isConnected){active=false;return}
+ if(renderer.cpu&&now-last<40){requestAnimationFrame(loop);return}
  if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/4800)%1
  last=now;if(host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped)||drag!=null||canvas.clientWidth!==host.clientWidth||canvas.clientHeight!==host.clientHeight)draw();requestAnimationFrame(loop)
 }
