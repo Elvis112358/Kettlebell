@@ -24,3 +24,6 @@ with TemporaryDirectory() as root:
     subprocess.run(['blender', '-b', '-t', '3', '--python-exit-code', '1', '-P', here/'bake.py'], cwd=root, check=True)
     subprocess.run([sys.executable, here/'pack.py'], cwd=root, check=True)
     (here.parents[1]/'public/athlete.json').write_bytes((Path(root)/'athlete.json').read_bytes())
+    subprocess.run([sys.executable, here/'routines.py'], cwd=root, check=True)
+    for clip in Path(root).glob('move*.json'):
+        (here.parents[1]/'public'/clip.name).write_bytes(clip.read_bytes())

@@ -6,7 +6,7 @@ Pokreni `npm ci`, zatim `npm start` uz Node.js 22 ili noviji. Lokalna adresa je 
 
 Postavke i ocjene ostaju u lokalnoj memoriji preglednika. Demo nema korisničke račune, sinhronizaciju ni zaštitu pristupa. Primjeri treninga i animacije služe za provjeru interfejsa. Tehnika izvođenja nije stručno provjerena.
 
-U biblioteci otvori Goblet čučanj ili idi na `/#goblet`. Three.js animacija podržava rotaciju, pauzu, usporavanje i pregled faza. Prikaz mišića je ilustrativan. Ostale vježbe koriste shematski prikaz obrasca pokreta.
+U biblioteci otvori Goblet čučanj ili idi na `/#goblet`. Three.js animacija podržava rotaciju, pauzu, usporavanje i pregled faza. Prikaz mišića je ilustrativan. Train Along povezuje svih 18 simulacija. Odabrano trajanje od 10 do 90 minuta uključuje zagrijavanje, rad, pauze, promjene strane, opcionalni kardio i smirivanje. Lagani dan traje 10 minuta. Demo od 02:42 ne ulazi u dnevnik.
 
 ## Plan i lične postavke
 
@@ -22,4 +22,4 @@ Train koristi sportski model, a Muscles i Technique dijele njegovu geometriju s 
 
 Osnova je [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data), mreža base.obj, default.mhskel, default_weights.mhw i dva morph targeta. Osnovni grafički resursi imaju [CC0 licencu](https://www.makehumancommunity.org/about/license.html). Aplikacija ne koristi MakeHuman programski kod.
 
-Za ponovnu izradu pokreni `python tools/athlete/build.py` uz NumPy, SciPy i Blender na PATH. Skripta preuzima javne izvorne podatke, provjerava kontrolne sume i generira athlete.json.
+Za ponovnu izradu pokreni `python tools/athlete/build.py` uz NumPy, SciPy i Blender na PATH. Skripta preuzima javne izvorne podatke, provjerava kontrolne sume i generira athlete.json i move*.json.

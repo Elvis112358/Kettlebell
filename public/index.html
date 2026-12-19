@@ -23,6 +23,16 @@ body:has(.studio) main{padding-bottom:22px}.viewer h1{font-size:34px;margin:14px
 .live3 .controls{margin:9px auto}.live3 .big{width:59px;height:59px}.live3 .box{margin-top:9px}.live3 #cue{font-size:13px;min-height:39px}.live3 .legend{font-size:11px}
 @media(max-height:735px){.live3 #coach{height:28dvh}.live3 .box{padding:8px}.live3 .controls{margin:4px auto}.live3 .big{width:49px;height:49px}}
 #scrub{accent-color:var(--o);padding:0;height:18px;cursor:ew-resize;margin:4px 0 8px}.legend{margin-bottom:8px}.viewer .box{margin-top:11px}.viewer summary::marker{color:var(--o)}.compare{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:12px;margin:12px 0}.compare svg{width:100%;height:94px} .entry{gap:3px}.entry .info{flex:1;display:flex;align-items:center;text-align:left;gap:10px;min-width:0}.info div{min-width:0;overflow-wrap:anywhere}.heart,.replace{width:39px;height:42px;font-size:24px}.heart:not(.on){color:#b8bbbf}.replace{color:#ff9462}.mix{color:#ff9b73}.personal{padding:10px 13px 13px;text-align:left;margin:10px 0}.personal .chip{font-size:12px;flex:1;padding:9px 3px}.personal .opts{gap:5px}.feedback{font-size:12px;color:#ffc7a8;background:#39251c;border-radius:9px;padding:10px;margin-top:8px}.feedback button,.rules a{color:#ff9462;font-weight:700}.rules summary{margin-top:10px;cursor:pointer}.rules p{margin-top:8px}.prepare{margin-top:12px}.hero p{color:white}.sub{flex-wrap:wrap}.live3 h1{font-size:26px}body:has(#timer) h1{font-size:28px}body:has(#timer) time{font-size:68px}body:has(#timer) .stage{height:26dvh}body:has(#timer) main{padding-bottom:15px}.info .thumb{flex-shrink:0}.entry .info span{font-size:11px}.summary .row b{flex-shrink:0}.summary .row span{text-align:right}.personal section b{font-size:13px}.viewer .personal{margin-top:8px}#personal{max-width:430px}
+.quick{display:flex;width:100%;justify-content:center;align-items:center;gap:7px;color:#ff976d;font-size:13px;font-weight:700;padding:15px 0}
+.quick svg{width:14px;height:14px}.live3 .playerhead{padding:0 3px;min-height:34px}.sound{font-size:12px;min-width:57px;color:#fcb99c}.track{height:4px;background:#353638;border-radius:4px;overflow:hidden;margin:9px 0 15px}.track i{height:100%;display:block;background:var(--o);transition:width .1s linear}
+.live3 .stageName{font-size:12px;color:var(--o);letter-spacing:1px}.live3 .waiting .stageName,.live3 .waiting time{color:#8adfc8}.live3 .player h1{font-size:clamp(20px,5.8vw,29px);text-transform:none;margin:6px auto 10px}.live3 .player #coach{height:clamp(170px,36dvh,390px)}.live3 .player #cue{font-size:13px;min-height:38px;line-height:1.35}.live3 .player .modes button{padding:7px 0}
+body:has(.live3) main{padding-top:10px;padding-bottom:8px}
+body:has(#timer) .player time{font-size:clamp(56px,9dvh,92px);letter-spacing:-3px;font-weight:700;font-variant-numeric:tabular-nums}
+.queuehint{padding:11px 13px;border-radius:12px;background:#202225;font-size:12px;line-height:1.45;text-align:left}
+.queuehint span{color:#b9bfc3;font-variant-numeric:tabular-nums}.counter small{color:#bcbdbf;margin-top:3px}
+.endbtn{display:block;margin:auto;padding:13px 4px;color:#c3c5cb;font-size:13px}.player .controls{margin:11px 0;gap:32px}.player .round{font-size:24px}.shade{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;z-index:10}.stopbox{width:min(90%,400px);padding:22px;border-radius:20px;background:#222428;text-align:center}.stopbox .cta{margin:20px 0 8px}.player .studio{margin:2px 0}.player .cam button{width:34px;height:34px}
+@media(max-height:760px){.live3 .player #coach{height:30dvh}.live3 .player .controls{margin:6px 0}.track{margin:4px 0 8px}.live3 .player h1{margin:4px auto 6px}.live3 .player .modes button{padding:6px 0}.live3 .player .cam{top:5px}}
+@media(orientation:landscape) and (max-height:540px){body:has(.live3) main{max-width:none}.player{display:grid;grid-template-columns:52% 48%;align-items:center}.player .studio{grid-column:1;grid-row:1/7}.live3 .player #coach{height:52dvh}.player>*:not(.studio){grid-column:2}.live3 .player h1{font-size:20px}}
 </style><main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),app=$('app'),icons=['M3 10L12 3 21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 15L11 18 16 13','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M4 20V14M11 20V9M18 20V4','M9 5L16 12 9 19','M6 4L20 12 6 20Z','M8 5V19M16 5V19','M5 5L15 12 5 19ZM19 5V19','M15 5L8 12 15 19','M5 5L19 19M5 19L19 5','M4 13L10 19 21 5']
@@ -120,6 +130,34 @@ function strengthDays(days){
  }
  return best.sort((a,b)=>a-b)
 }
+const presets=[15,20,30,45,60]
+let custom=false
+function minutes(c){return c[6]??[30,45,60][levels.indexOf(c[0])]}
+function validTime(c){let m=minutes(c);return Number.isInteger(m)&&m>=10&&m<=90}
+function budget(c){
+ const m=minutes(c),warm=Math.min(300,Math.round(m/3)*60),cool=Math.min(300,Math.floor(m/4)*60)
+ const left=m*60-warm-cool
+ const ratio=c[3]==='Bez kardija'?0:(c[3]==='Visok'?.22:.10)+(c[1].includes('Kondicija')?.05:0)
+ const extra=30*Math.round(left*ratio/30)
+ return {warm,cool,extra,main:left-extra}
+}
+function breakdown(c){
+ if(!validTime(c))return 'Upiši cijeli broj od 10 do 90 minuta.'
+ const {warm,cool,extra,main}=budget(c)
+ return fmt(warm)+' zagrijavanje · '+fmt(main)+' rad i pauze'+(extra?' · '+fmt(extra)+' kardio':'')+' · '+fmt(cool)+' smirivanje i istezanje'
+}
+function chooseTime(n){custom=!n;draft[6]=n||minutes(draft);render();if(custom)$('minutes').focus()}
+function editTime(n){
+ draft[6]=n
+ $('split').textContent=breakdown(draft)
+ document.querySelector('button[onclick="adopt()"]').disabled=!validTime(draft)||chosen.length<2||chosen.length>4
+}
+function timeUI(){
+ return '<label>Trajanje treninga snage</label><div class=opts>'+[...presets,0].map(n=>{
+ const active=n?!custom&&n===minutes(draft):custom
+ return '<button class="chip '+(active?'on':'')+'" aria-pressed="'+active+'" onclick="chooseTime('+n+')">'+(n?n+' min':'Prilagođeno')+'</button>'
+ }).join('')+'</div>'+(custom?'<input id=minutes type=number inputmode=numeric min=10 max=90 step=1 aria-label="Trajanje u minutama" value="'+(Number.isFinite(draft[6])?draft[6]:'')+'" oninput="editTime(this.valueAsNumber)">':'')+'<p id=split aria-live=polite>'+breakdown(draft)+'</p>'
+}
 function programUI(){
  const strong=strengthDays(chosen),light=chosen.filter(d=>!strong.includes(d)).sort()
  let out='<small class=on>Program treninga</small><h1>Moj plan</h1>'
@@ -129,10 +167,10 @@ function programUI(){
    let on=arr(draft[j]).includes(v)
    return '<button class="chip '+(on?'on':'')+'" aria-pressed="'+on+'" onclick="'+(multi?'toggleOption':'change')+'('+j+','+i+')">'+(on&&multi?'✓ ':'')+v+'</button>'
   }).join('')+'</div>'
-  if(j===3)out+='<p>'+(draft[3]==='Bez kardija'?'Bez dodatnog hodanja nakon treninga.':'Na kraju treninga · '+((draft[3]==='Visok'?10:5)+(draft[1].includes('Kondicija')?5:0))+' min hodanja umjerenim tempom.')+'</p>'
+  if(j===3)out+=timeUI()
  })
  out+='<p>Fokus određuje koji pokret dolazi prvi. Glavne grupe ostaju u programu.</p>'+rhythm()
- const insight='<div class="box rules"><small class=on>Raspored opterećenja</small><p>Snaga · '+(strong.map(i=>names[i]).join(' / ')||'Odaberi dane')+'</p>'+(light.length?'<p>Lagano hodanje · '+light.map(i=>names[i]).join(' / ')+'</p>':'')+(strong.length<2?'<p class=on>Za dva treninga snage odaberi dane s barem jednim danom razmaka.</p>':'')+'<p>'+draft[4]*strong.length+' treninga snage · '+draft[4]*light.length+' lakših dana</p><details><summary>Kako je sastavljen plan?</summary><p>Za zdrave odrasle. Svaki trening snage uključuje čučanj, pregib u kuku, povlačenje, potisak i stabilizaciju. Između takvih treninga ostaje bar jedan dan. Uzastopne dane po potrebi pretvaramo u laganu šetnju.</p><p>Prvo uvježbaj pokrete, zatim postepeno povećavaj obim. Svaka četvrta sedmica je lakša. Nakon ocjene 8–10 sljedeći trening snage je kraći. Ne moraš raditi do otkaza niti završiti interval po svaku cijenu.</p><p>Omiljene i usvojene vježbe imaju prednost unutar iste grupe. Vrijeme, rotacija i lakše sedmice su pravila aplikacije. Nisu individualni recept stručnjaka.</p><p><a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM 2026</a> · <a href="https://www.cdc.gov/physical-activity-basics/guidelines/adults.html" target="_blank" rel="noopener">CDC</a></p></details></div>'
+ const insight='<div class="box rules"><small class=on>Raspored opterećenja</small><p>Snaga · '+(strong.map(i=>names[i]).join(' / ')||'Odaberi dane')+'</p>'+(light.length?'<p>Lagano hodanje · '+light.map(i=>names[i]).join(' / ')+'</p>':'')+(strong.length<2?'<p class=on>Za dva treninga snage odaberi dane s barem jednim danom razmaka.</p>':'')+'<p>'+draft[4]*strong.length+' treninga snage · '+draft[4]*light.length+' lakših dana</p><details><summary>Kako je sastavljen plan?</summary><p>Za zdrave odrasle. Svaki trening snage uključuje čučanj, pregib u kuku, povlačenje, potisak i stabilizaciju. Između takvih treninga ostaje bar jedan dan. Uzastopne dane po potrebi pretvaramo u laganu šetnju.</p><p>Prvo uvježbaj pokrete, zatim postepeno povećavaj obim. Svaka četvrta sedmica je lakša. Nakon ocjene 8–10 sljedeći trening snage ima kraće intervale rada. Ne moraš raditi do otkaza niti završiti interval po svaku cijenu.</p><p>Omiljene i usvojene vježbe imaju prednost unutar iste grupe. Vrijeme, rotacija i lakše sedmice su pravila aplikacije. Nisu individualni recept stručnjaka.</p><p><a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM 2026</a> · <a href="https://www.cdc.gov/physical-activity-basics/guidelines/adults.html" target="_blank" rel="noopener">CDC</a></p></details></div>'
  return out.replace('<button class=cta ',insight+'<button class=cta ')
 }
 const pools=[[0,6,7],[1,8,9],[2,10,11],[14,15,16,4],[3,12,13]]
@@ -146,7 +184,7 @@ function optionsFor(k,c){
 function weight(i){return (fav(i)?3:0)+(skill(i)===2?2:skill(i)===1?1:0)}
 function plan(c,d=selected){
  const strong=strengthDays(daysOfWeek),dow=(d+3)%7,wk=Math.max(0,Math.floor((d-anchor)/7)),lvl=levels.indexOf(c[0])
- if(scheduled(d)&&!strong.includes(dow))return {seq:[17],work:600,rounds:1,total:1,pause:0,light:true,title:'Lagani dan',phase:'Oporavak',extra:0}
+ if(scheduled(d)&&!strong.includes(dow))return {seq:[17],work:595,rounds:1,total:1,pause:0,light:true,title:'Lagani dan',phase:'Oporavak',extra:0}
  const number=Math.max(0,Math.floor((d-anchor)/7)*strong.length+strong.filter(x=>(x-(anchor+3)%7+7)%7<=(d-anchor)%7).length-1)
  const targets=[...new Set(c[2].flatMap(v=>({'Noge':[0,1],'Donja leđa':[1,4],'Trup':[4],'Leđa':[2],'Ramena':[3],'Prsa':[3]})[v]||[]))]
  if(c[1].includes('Stabilnost')&&!targets.includes(4))targets.push(4)
@@ -163,13 +201,23 @@ function plan(c,d=selected){
  let last=historyList.find(r=>r[4]!=null&&r[4]>=anchor&&r[4]<d&&r[5]?.[0]!==17)
  const tired=last?.[1]>=8&&d-last[4]<=7&&!Array.from({length:d-last[4]-1},(_,i)=>last[4]+i+1).some(x=>strong.includes((x+3)%7))
  const easy=wk%4===3||tired,starter=wk===0&&lvl===0,goals=c[1]
- const rounds=easy||starter?lvl===0?1:2:Math.min(3,2+(lvl===2||lvl===1&&wk>=2?1:0))
- const work=(tired?15:easy?20:25+5*lvl+(wk%4===2?5:0)),pause=(goals.includes('Snaga')?85:60)+(easy&&!tired?10:0)
- const extra=c[3]==='Bez kardija'?0:((c[3]==='Visok'?10:5)+(goals.includes('Kondicija')?5:0))*60
+ const {warm,cool,extra,main}=budget(c)
+ const count=Math.min([5,6,8][lvl],Math.max(5,Math.floor(main/65)))
+ for(const k of order.slice()){
+  if(seq.length>=count)break
+  const alternatives=optionsFor(k,c).filter(i=>!seq.includes(i))
+  if(alternatives.length>=2){seq.push(alternatives.sort((i,j)=>weight(j)-weight(i))[0]);order.push(k)}
+ }
  if(swaps[d]?.length===seq.length&&swaps[d].every((i,j)=>(optionsFor(order[j],c).includes(i)||i===4&&order[j]===3&&skill(4)===2&&c[0]!==levels[0])))seq=swaps[d].slice()
- return {seq,work,pause,rounds,total:rounds*seq.length,extra,phase:tired?'Nakon težeg treninga':easy?'Lakša sedmica':starter?'Učenje tehnike':wk%4===2?'Napredak':'Osnova',title:['Noge','Kukovi','Leđa',c[2].includes('Ramena')?'Ramena':'Prsa','Trup'][priority]}
+ const target=[30,40,45][lvl],rest=[45,40,30][lvl]
+ const rounds=Math.max(1,Math.round(main/(seq.length*(target+rest))))
+ const total=rounds*seq.length,changes=seq.filter(i=>[3,4,11,13].includes(i)).length*rounds
+ const available=main-10-changes*8
+ const work=Math.min(tired?15:easy?20:target,Math.floor((available-16*(total-1))/total))
+ const gaps=available-work*total,pause=Math.floor(gaps/(total-1)),remainder=gaps%(total-1)
+ return {seq,work,pause,rounds,total,extra,warm,cool,remainder,phase:tired?'Nakon težeg treninga':easy?'Lakša sedmica':starter?'Učenje tehnike':wk%4===2?'Napredak':'Osnova',title:['Noge','Kukovi','Leđa',c[2].includes('Ramena')?'Ramena':'Prsa','Trup'][priority]}
 }
-function duration(p){return fmt(p.total*p.work+(p.total-1)*p.pause+p.extra)}
+function duration(p){return fmt(queueFor(p).reduce((s,q)=>s+q.seconds,0))}
 function changeSet(pos=-1){
  let p=plan(cfg),next=p.seq.slice()
  if(p.light||logged(selected))return
@@ -177,7 +225,7 @@ function changeSet(pos=-1){
  for(let j=0;j<next.length;j++){
   if(pos!==-1&&j!==pos)continue
   let k=pools.findIndex(a=>a.includes(next[j]))
-  let a=optionsFor(k,cfg).filter(i=>i!==next[j])
+  let a=optionsFor(k,cfg).filter(i=>!next.includes(i))
   if(!a.length)continue
   const tickets=a.flatMap(i=>Array(1+weight(i)).fill(i))
   next[j]=tickets[Math.floor(Math.random()*tickets.length)]
@@ -197,7 +245,7 @@ function library(){
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 function opts(arr,val,fn){return '<div class=opts>'+arr.map((a,i)=>'<button class="chip '+(a==val?'on':'')+'" onclick="'+fn+'('+i+')">'+a+'</button>').join('')+'</div>'}
 
-function go(p){run=false;page=p;if(p==1){draft=cfg.slice();chosen=daysOfWeek.slice();beginDate=anchor}render();scrollTo(0,0)}
+function go(p){run=false;page=p;if(p==1){draft=cfg.slice();custom=!presets.includes(minutes(draft));chosen=daysOfWeek.slice();beginDate=anchor}render();scrollTo(0,0)}
 function change(j,i){draft[j]=groups[j][i];render()}
 function pick(i){filter=libraryFilters[i];render()}
 function dayNow(){
@@ -218,7 +266,7 @@ function editDays(i){
 function iso(d){return new Date(d*86400000).toISOString().slice(0,10)}
 function rhythm(){
  let valid=chosen.length>=2&&chosen.length<=4
- return '<label>Ritam · '+chosen.length+' treninga sedmično</label><section class=pick>'+names.map((name,i)=>'<button class="chip '+(chosen.includes(i)?'on':'')+'" aria-pressed="'+chosen.includes(i)+'" onclick="editDays('+i+')">'+name+'</button>').join('')+'</section><label for=dt>Početak plana</label><input type=date id=dt value="'+iso(beginDate)+'" onchange="if(this.value)beginDate=this.valueAsNumber/86400000;render()">'+(valid?'<p>'+draft[4]*chosen.length+' treninga · do '+dateLabel(beginDate+draft[4]*7-1)+'</p>':'<p>Odaberi 2 do 4 dana za ovaj program.</p>')+'<button class=cta '+(valid?'':'disabled')+' onclick="adopt()">Usvoji plan '+ic(4)+'</button>'
+ return '<label>Ritam · '+chosen.length+' treninga sedmično</label><section class=pick>'+names.map((name,i)=>'<button class="chip '+(chosen.includes(i)?'on':'')+'" aria-pressed="'+chosen.includes(i)+'" onclick="editDays('+i+')">'+name+'</button>').join('')+'</section><label for=dt>Početak plana</label><input type=date id=dt value="'+iso(beginDate)+'" onchange="if(this.value)beginDate=this.valueAsNumber/86400000;render()">'+(valid?'<p>'+draft[4]*chosen.length+' treninga · do '+dateLabel(beginDate+draft[4]*7-1)+'</p>':'<p>Odaberi 2 do 4 dana za ovaj program.</p>')+'<button class=cta '+(valid&&validTime(draft)?'':'disabled')+' onclick="adopt()">Usvoji plan '+ic(4)+'</button>'
 }
 function overview(days){
  let count=days.filter(d=>scheduled(d)),done=count.filter(d=>logged(d)).length
@@ -227,7 +275,7 @@ function overview(days){
 }
 
 function adopt(){
- if(!Number.isFinite(beginDate)||chosen.length<2||chosen.length>4)return
+ if(!validTime(draft)||!Number.isFinite(beginDate)||chosen.length<2||chosen.length>4)return
  if(JSON.stringify(cfg)!==JSON.stringify(draft)||beginDate!==anchor||String(chosen)!==String(daysOfWeek)){swaps={};undo=null;remember()}
  cfg=draft.slice();anchor=beginDate;daysOfWeek=chosen.slice();selected=dayNow()>=anchor&&dayNow()<anchor+cfg[4]*7?dayNow():anchor
  while(selected<anchor+cfg[4]*7-1&&!scheduled(selected))selected++
@@ -241,7 +289,7 @@ function scheduled(d){
  let offset=d-anchor
  return offset>=0&&offset<7*cfg[4]&&daysOfWeek.includes((d+3)%7)
 }
-function logged(d){return historyList.find(r=>r[4]===d)}
+function logged(d){return historyList.find(r=>r[4]===d||r[6]===d)}
 function calendar(){
  let m=monday(selected),now=dayNow(),days=Array.from({length:7},(_,i)=>m+i)
  let str='<section><button aria-label="Prethodna sedmica" onclick="choose(selected-7)">'+ic(8)+'</button><button onclick="choose(dayNow())"><h2>'+dateLabel(m)+' – '+dateLabel(m+6)+'</h2></button><button aria-label="Sljedeća sedmica" onclick="choose(selected+7)">'+ic(4)+'</button></section>'
@@ -249,23 +297,20 @@ function calendar(){
  str+='<section class=key><span>● Trening</span><span style="color:#82dfa9">● Završeno</span><span style="color:#aaa">○ Odmor</span><button onclick="choose(dayNow())">Danas</button></section>'
  str+=overview(days)
  let r=logged(selected),scheduledNow=scheduled(selected)
- if(r)return str+'<div class=box><h2>Završeno · '+r[0]+'</h2><p>Težina treninga '+r[1]+'/10</p>'+((r[5]||[]).map(i=>'<p>'+ex[i][0]+'</p>').join(''))+'<button class=cta onclick="go(3)">Otvori dnevnik</button></div>'
- if(!scheduledNow){
- let upcoming=Array.from({length:7*cfg[4]},(_,i)=>anchor+i).find(d=>d>selected&&scheduled(d))
- return str+'<div class=hero><small>'+dateLabel(selected)+'</small><h1>'+(selected<anchor?'Prije plana':selected>=anchor+7*cfg[4]?'Kraj plana':'Odmor')+'</h1><button class=cta onclick="'+(upcoming?'choose('+upcoming+')':'go(1)')+'">'+(upcoming?'Sljedeći trening · '+dateLabel(upcoming):'Uredi plan')+'</button></div>'
- }
+ if(r)return str+'<div class=box><h2>Završeno · '+r[0]+'</h2>'+(r[4]!==selected?'<p>Odrađeno ranije · '+dateLabel(r[4])+'</p>':'')+'<p>Težina treninga '+r[1]+'/10</p>'+((r[5]||[]).map(i=>'<p>'+ex[i][0]+'</p>').join(''))+'<button class=cta onclick="go(3)">Otvori dnevnik</button></div>'
+ if(!scheduledNow)return str+restChoice()
  return str+mainCard(plan(cfg),now)
 }
-function studio(study){
+function studio(study,id=detail){
 return `<div class="studio" data-mode="0">
 <div class="modes">${['Train','Muscles','Technique'].map((s,i)=>'<button data-mode="'+i+'" aria-pressed="'+(i===0)+'">'+s+'</button>').join('')}</div>
-<div id="coach" data-live="${study?'study':run?'yes':'no'}">
+<div id="coach" data-exercise="${id}" data-stage="${study?'library':step}" data-label="${ex[id][0]}" data-guide="${guides[id]}" data-muscles="${ex[id][2]}" data-flip="${!study&&current().side==='Desna'}" data-live="${study?'study':run||!readyStep&&!pausedByTab?'yes':'no'}">
 <svg id="trace"></svg><div class="cam">
 <button id="rotate" aria-label="Okreni za 90 stepeni">↻</button><button id="magnify" aria-label="Promijeni zum">±</button><button id="resetCam" aria-label="Početni pogled">⌖</button>
 </div></div>
 <div id="cue">Učitavanje 3D prikaza…</div>
 <div class="legend"><span><i></i>Glavni mišići</span><span><i></i>Stabilizatori</span></div>
-${study?'<input id="scrub" aria-label="Položaj u čučnju" type="range" min="0" max="1000" step="1" value="0"><section class="angle"><button class="chip" id="front">Sprijeda</button><button class="chip" id="side">Profil</button><button class="chip" id="rear">Leđa</button><button class="chip" id="slow">1×</button><button class="chip" id="freeze">Pauza</button></section>':''}
+${study?'<input id="scrub" aria-label="Faza pokreta" type="range" min="0" max="1000" step="1" value="0"><section class="angle"><button class="chip" id="front">Sprijeda</button><button class="chip" id="side">Profil</button><button class="chip" id="rear">Leđa</button><button class="chip" id="slow">1×</button><button class="chip" id="freeze">Pauza</button></section>':''}
 </div>`
 }
 function coachDetail(){
@@ -282,79 +327,210 @@ return `<section><button class="round" aria-label="Nazad" onclick="go(back)">${i
 <p>Prototip animacije · bez stručne validacije</p></div>`
 }
 let studioModule
-function mountStudio(){
- if(!$('coach'))return
- if(window.mountCoach){window.mountCoach();return}
- studioModule??=import('/coach.js')
- studioModule.then(()=>window.mountCoach()).catch(()=>{
- if(!$('coach'))return
- $('coach').innerHTML='<div class="stage" id="motion"></div>'
- $('cue').textContent='3D nije dostupan. Prikazana je 2D skica.'
- document.querySelector('.modes').hidden=true
- document.querySelectorAll('.angle,.modes').forEach(e=>e.style.display='none')
- })
+async function mountStudio(){
+ const node=$('coach')
+ if(!node)return
+ try{
+  studioModule??=import('/coach.js')
+  const module=await studioModule
+  if(!node.isConnected)return
+  await window.mountCoach()
+  if(!node.isConnected)return
+  if(page===4){
+   stepLoaded()
+   const future=queue.slice(step+1).find(q=>q.id!==current().id)
+   if(future)module.prepare(future.id).catch(()=>{})
+  }
+ }catch(err){
+  if(!node.isConnected)return
+  console.error(err)
+  node.innerHTML='<p>Prikaz se nije učitao. Tajmer miruje.</p><button class=chip onclick="studioModule=null;render()">Pokušaj ponovo</button>'
+  $('cue').textContent=''
+  if(page===4)pauseClock()
+ }
 }
 
 function render(){
-let html='<header><strong><i></i>KettleBell training</strong><span class=badge>KB / DEMO</span></header>',nav='<nav>'+['Danas','Plan','Vježbe','Dnevnik'].map((s,i)=>'<button class="'+(page==i?'on':'')+'" onclick="go('+i+')">'+ic(i)+s+'</button>').join('')+'</nav>';
-if(page==0)html+=calendar()
+let html='<header><strong><i></i>KettleBell training</strong><span class=badge>KB / TRAIN</span></header>',nav='<nav>'+['Danas','Plan','Vježbe','Dnevnik'].map((s,i)=>'<button class="'+(page==i?'on':'')+'" onclick="go('+i+')">'+ic(i)+s+'</button>').join('')+'</nav>';
+if(page==0){
+ const demo='<button class=quick onclick="start(\'demo\')">'+ic(5)+'Demo · 18 simulacija · 02:42</button>'
+ html+=calendar().replace('<section class=sub>',demo+'<section class=sub>')
+ if(!html.includes('class=quick'))html+=demo
+}
 if(page==1)html+=programUI()
 if(page==2)html+=library()
 if(page==3)html+='<small><em>Historija treninga</em></small><h1>Dnevnik</h1>'+(historyList.length?historyList.map(r=>'<div class=box><section><h2>'+r[0]+'</h2><b class=on>'+r[1]+'/10</b></section><p>'+r[2]+'</p><p>'+r[3].replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p></div>').join(''):'<p>Ovdje ćeš vidjeti ocjene i bilješke nakon treninga.</p>')+'<button class=cta onclick="completed=false;session=null;score=6;note=\'\';go(6)">Isprobaj ocjenjivanje</button>'
-app.classList.toggle('live3',page===4&&session.seq[(idx+Number(rest))%session.seq.length]===0)
+app.classList.toggle('live3',page===4)
 if(page===4){nav='';html=workout(session)}
-if(page===5&&detail===0){nav='';html=coachDetail()}else if(page==5){nav='';let e=ex[detail];html='<button class=round onclick="go(back)">'+ic(8)+'</button><div class=center><div class=stage id=motion></div><small><em>'+e[3]+'</em></small><h1>'+e[0]+'</h1><div class=box><small>Aktivni mišići</small><br>'+e[2]+'</div><p>'+guides[detail]+'</p><p>Skica obrasca pokreta · nije prikaz svih detalja varijante.</p><button class=cta onclick="go(back)">Nazad</button></div>'}
-if(page==6){nav='';html='<header><strong><i></i>KettleBell training</strong><button class=round onclick="go(0)">'+ic(9)+'</button></header><small><em>'+labelOf(cfg[2])+' / '+labelOf(cfg[1])+'</em></small><h1>Kako je prošlo?</h1><div class=center><time class=on id=num>'+score+'</time> / 10</div><label>Koliko ti je bilo teško?</label><section class=rating>'+Array.from({length:10},(_,i)=>'<button class="chip '+(i+1==score?'on':'')+'" onclick="score='+(i+1)+';note=$(\'note\').value;render()">'+(i+1)+'</button>').join('')+'</section><section><p>Vrlo lako</p><p>Maksimalan napor</p></section><textarea id=note placeholder="Kako si se osjećao? Šta bi promijenio?"></textarea><button class=cta onclick="record()">'+(completed&&sessionDay===dayNow()?'Sačuvaj završeni trening':'Sačuvaj kao probu')+'</button>'}
+if(page===8){html+='<div class=hero><small>Train Along</small><h1>Kraj pregleda</h1><p>Pregled nije upisan kao trening.</p><button class=cta onclick="go(0)">Nazad na plan</button></div>'}
+if(page===5&&detail===0){nav='';html=coachDetail()}else if(page===5){
+ nav='';html=`<section><button class=round aria-label="Nazad" onclick="go(back)">${ic(8)}</button><small class=on>3D · ${ex[detail][3]}</small></section><div class="viewer center"><h1>${ex[detail][0]}</h1>${studio(true)}<p>${guides[detail]}</p><div class=box><small>Mišićne grupe</small><br>${ex[detail][2]}</div><p>Ilustrativna simulacija · bez stručne validacije</p></div>`
+}
+if(page==6){nav='';html='<header><strong><i></i>KettleBell training</strong><button class=round onclick="go(0)">'+ic(9)+'</button></header><small><em>'+labelOf(cfg[2])+' / '+labelOf(cfg[1])+'</em></small><h1>Kako je prošlo?</h1><div class=center><time class=on id=num>'+score+'</time> / 10</div><label>Koliko ti je bilo teško?</label><section class=rating>'+Array.from({length:10},(_,i)=>'<button class="chip '+(i+1==score?'on':'')+'" onclick="score='+(i+1)+';note=$(\'note\').value;render()">'+(i+1)+'</button>').join('')+'</section><section><p>Vrlo lako</p><p>Maksimalan napor</p></section><textarea id=note placeholder="Kako si se osjećao? Šta bi promijenio?"></textarea><button class=cta onclick="record()">'+(activeDate()?'Sačuvaj završeni trening':'Sačuvaj kao probu')+'</button>'}
 if(page===5){
  const panel='<div class="box personal" id="personal">'+ratingPanel(detail)+'</div>'
  html=detail===0?html.replace('<details class="box">',panel+'<details class="box">'):html.replace('</h1>','</h1>'+panel)
 }
 if(page===6&&session)html=html.replace('<textarea','<label>Moje vježbe · po želji</label>'+session.original.map(i=>'<div class="box personal">'+ratingPanel(i)+'</div>').join('')+'<textarea')
-app.innerHTML=html+nav;mountStudio();if(page==6)$('note').value=note
+app.innerHTML=html+nav;if(page===4&&current().kind==='stretch')stepLoaded();else mountStudio();if(page==6)$('note').value=note
 }
 function mainCard(p,now){
  const {seq,work,pause,rounds,light,extra}=p
  const swap=light?'':'<button class="chip mix" onclick="changeSet()">⇄ &nbsp; Promiješaj vježbe</button>'
- return '<div class=hero><small>Sedmica '+(1+Math.floor((selected-anchor)/7))+' / '+cfg[4]+' · '+cfg[0]+'</small><h1>'+p.title+'</h1><b>'+p.phase+'</b><p>'+duration(p)+' min · '+(light?'Hodanje':seq.length+' vježbi · '+rounds+' '+(rounds===1?'krug':'kruga'))+'</p><button class=cta onclick="start()">'+ic(5)+(selected===now?'Pokreni trening':'Probaj bez upisa')+'</button></div>'+
- (light?'':'<p class=prepare>Prije početka · 5–10 min laganog zagrijavanja izvan tajmera. Odmori ranije ako gubiš tehniku.</p>')+
+ return '<div class=hero><small>Sedmica '+(1+Math.floor((selected-anchor)/7))+' / '+cfg[4]+' · '+cfg[0]+'</small><h1>'+p.title+'</h1><b>'+p.phase+'</b><p>'+duration(p)+' min · '+(light?'Hodanje':seq.length+' vježbi · '+rounds+' '+(rounds===1?'krug':rounds<5?'kruga':'krugova'))+'</p>'+(selected===now?'<button class=cta onclick="start()">'+ic(5)+'Pokreni trening</button>':'<button class=cta onclick="start(\'practice\')">'+ic(5)+'Probaj bez upisa</button>'+(selected>now&&!logged(now)?'<button class=quick onclick="start(\'early\')">Odradi danas umjesto '+dateLabel(selected)+'</button>':''))+'</div>'+
+ (light?'':'<p class=prepare>'+breakdown(cfg)+'</p>')+
  '<section class=sub><h2>U treningu</h2>'+swap+'</section>'+
- (light?'':'<p>'+work+' s rada · '+pause+' s odmora · '+labelOf(cfg[1])+'</p>')+
+ (light?'':'<p>'+work+' s rada · '+pause+(p.remainder?'–'+(pause+1):'')+' s odmora · '+labelOf(cfg[1])+'</p>')+
  (undo?.day===selected?'<section class=feedback><span>'+notice+'</span><button onclick="undoChange()">Vrati</button></section>':'')+
- seq.map(row).join('')+(extra?'<div class=box>Hodanje na kraju · '+extra/60+' min<p>Umjeren tempo bez utega, prilagodi disanju.</p></div>':'')
+ seq.map(row).join('')+(extra?'<div class=box>Hodanje na kraju · '+fmt(extra)+' min<p>Umjeren tempo bez utega, prilagodi disanju.</p></div>':'')
 }
-function workout(p){
- let n=p.seq.length,j=idx+Number(rest),i=p.seq[j%n],last=idx===p.total-1,walking=i===17
- let title=walking?'Hodanje':ex[i][0],subtitle=walking?'Bez utega':('Krug '+(1+Math.floor(j/n))+' od '+p.rounds)
- let media=i===0?studio(false):'<div class=stage id=motion></div><p>'+ (p.finish?'Hodaj umjerenim tempom bez dodatnog opterećenja.':guides[i])+'</p>'
- const following=rest?title:last?p.extra?'Hodanje · '+fmt(p.extra):'Ocjena treninga':'Odmor · '+fmt(p.pause)
- return '<section><button class=round aria-label="Izlaz" onclick="go(0)">'+ic(9)+'</button><small>Train along · <em>'+subtitle+'</em></small><button class=chip onclick="completed=false;review()">Završi</button></section><div class=progress>'+Array.from({length:p.total},(_,k)=>'<i class="'+(k<=idx?'done':'')+'"></i>').join('')+'</div><div class=center><small><em>'+(rest?'Pauza · slijedi':walking?p.finish?'Kardio':'Oporavak':'Vježba '+(idx%n+1)+' / '+n)+'</em></small><h1>'+title+'</h1>'+media+'<small id=sideCue></small><time id=timer>'+fmt(left)+'</time><small class=on>'+(run?rest?'Odmor':'Rad':'Pauzirano')+'</small><section class=controls><button aria-label="Ponovi" class=round onclick="begin(rest)">'+ic(8)+'</button><button aria-label="Pauziraj ili nastavi" class="round big" onclick="toggle()">'+ic(run?6:5)+'</button><button aria-label="Dalje" class=round onclick="next()">'+ic(7)+'</button></section><div class=box><section><small>Slijedi</small><b>'+following+'</b></section></div></div>'
+const allMoves=ex.map((_,i)=>i)
+let queue=[],step=0,ms=0,readyStep=false,focused=false,token=0,audioCtx,lock=null,beeps=true,confirmExit=false,pausedByTab=false
+const current=()=>queue[step]
+const demoSession=()=>({seq:allMoves,work:6,pause:3,extra:0,rounds:1,total:allMoves.length,title:'Pregled svih simulacija',demo:true})
+function nextDate(from){
+ for(let d=Math.max(from,anchor);d<anchor+cfg[4]*7;d++)if(scheduled(d)&&!logged(d))return d
+ return null
 }
+function restChoice(){
+ const d=nextDate(dayNow()+1)
+ return '<div class="hero"><small>'+dateLabel(selected)+'</small><h1>'+(selected<anchor?'Prije plana':selected>=anchor+7*cfg[4]?'Kraj plana':'Odmor')+'</h1>'+(d?'<p>Sljedeći termin · '+dateLabel(d)+' · '+plan(cfg,d).title+'</p><button class=cta onclick="choose('+d+')">Pogledaj sljedeći trening '+ic(4)+'</button>':'<button class=cta onclick="go(1)">Uredi plan</button>')+'</div>'
+}
+function queueFor(p){
+ const list=[],add=(kind,id,seconds,round=0,number=0,side='')=>list.push({kind,id,seconds,round,number,side})
+ if(p.warm)add('warm',17,p.warm)
+ add('ready',p.seq[0],p.demo?3:p.light?5:10)
+ for(let k=0;k<p.total;k++){
+  const j=k%p.seq.length,id=p.seq[j],r=Math.floor(k/p.seq.length)+1
+  if(k)add('rest',id,p.pause+(k<=p.remainder?1:0),r,j)
+  if(!p.demo&&[3,4,11,13].includes(id)){
+   add('work',id,Math.ceil(p.work/2),r,j,'Lijeva')
+   add('switch',id,8,r,j,'Desna')
+   add('work',id,Math.floor(p.work/2),r,j,'Desna')
+  }else add('work',id,p.work,r,j)
+ }
+ if(p.extra)add('cardio',17,p.extra)
+ if(p.cool){
+  add('cool',17,p.cool-60)
+  for(const side of ['Lijeva','Desna'])add('stretch',17,30,0,0,side)
+ }
+ return list
+}
+function initSound(){
+ try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{})}catch{}
+}
+function tone(freq=800){
+ if(!beeps||!audioCtx||audioCtx.state!=='running')return
+ const osc=audioCtx.createOscillator(),vol=audioCtx.createGain(),at=audioCtx.currentTime
+ osc.frequency.value=freq;vol.gain.value=.075;vol.gain.exponentialRampToValueAtTime(.0001,at+.19)
+ osc.connect(vol).connect(audioCtx.destination);osc.start();osc.stop(at+.2)
+}
+async function keepAwake(){
+ if(!navigator.wakeLock||lock||document.hidden)return
+ try{const item=await navigator.wakeLock.request('screen')
+ if(page!==4||lock){await item.release();return}
+ lock=item;item.addEventListener('release',()=>{if(lock===item)lock=null})}catch{}
+}
+function release(){token++;run=false;if(lock){lock.release().catch(()=>{});lock=null}}
+function start(kind='normal'){
+ initSound();pausedByTab=false;confirmExit=false
+ const p=kind==='demo'?demoSession():plan(cfg,selected)
+ session={...p,original:p.seq.slice(),early:kind==='early',practice:kind==='practice'||!!p.demo}
+ queue=queueFor(p);step=0;skipped=false;completed=false;sessionDay=selected;page=4;scrollTo(0,0);keepAwake();enterStep()
+}
+function enterStep(){
+ run=false;readyStep=false;confirmExit=false;ms=current().seconds*1000;left=Math.ceil(ms/1000)
+ token++;render()
+}
+function stepLoaded(){
+ if(page!==4||readyStep)return
+ readyStep=true
+ if(document.hidden||pausedByTab||confirmExit){pausedByTab=true;render();return}
+ run=true;end=performance.now()+ms
+ if($('timer'))$('timer').textContent=fmt(left)
+ if($('play'))$('play').disabled=false
+ tone(current().kind==='work'?990:545)
+}
+function pauseClock(){
+ if(run)ms=Math.max(0,end-performance.now())
+ run=false
+}
+function toggle(){
+ if(!readyStep)return
+ if(run)pauseClock()
+ else{pausedByTab=false;run=true;end=performance.now()+ms;keepAwake();initSound()}
+ render()
+}
+function exitAsk(){
+ pauseClock();confirmExit=true;render()
+}
+function continueSession(){
+ confirmExit=false;pausedByTab=false
+ if(!readyStep){enterStep();return}
+ run=true;end=performance.now()+ms;render();keepAwake()
+}
+function finish(){
+ release()
+ if(session.demo){session=null;go(8);return}
+ score=6;note='';go(6)
+}
+function advance(manual=false){
+ if(manual&&['work','cardio'].includes(current().kind))skipped=true
+ if(step+1>=queue.length){
+  completed=!skipped&&!session.practice&&(!session.early?sessionDay===dayNow():sessionDay>dayNow())
+  tone(1200);finish();return
+ }
+ step++;enterStep()
+}
+function activeDate(){return completed&&!session?.practice}
 function record(){
- historyList.unshift([session?.title||labelOf(cfg[2]),score,new Date().toLocaleDateString('bs')+' · '+labelOf(cfg[1])+(completed&&sessionDay===dayNow()?'':' · Proba'),$('note').value,completed&&sessionDay===dayNow()?sessionDay:null,session?.original||[]])
+ const real=activeDate()
+ historyList.unshift([session?.title||labelOf(cfg[2]),score,new Date().toLocaleDateString('bs')+' · '+labelOf(cfg[1])+(real?(session.early?' · Ranije za '+dateLabel(sessionDay):''):' · Proba'),$('note').value,real?dayNow():null,session?.original||[],real?sessionDay:null])
  completed=false;session=null;save();go(3)
 }
-function review(){score=6;note='';go(6)}
-function start(){
- session=plan(cfg);session.original=session.seq.slice();skipped=false;completed=false;sessionDay=selected;page=4;idx=0;scrollTo(0,0);begin(false)
+function workout(p){
+ const q=current(),id=q.id,waiting=['ready','rest','switch'].includes(q.kind)
+ const tag={work:p.demo?'Pregled':'Rad',ready:'Pripremi se',rest:'Odmor',switch:'Promijeni stranu',cardio:'Kardio',warm:'Zagrijavanje',cool:'Smirivanje',stretch:'Istezanje'}[q.kind]
+ const round=q.round?'Krug '+q.round+'/'+p.rounds+' · '+(q.number+1)+'/'+p.seq.length:p.demo?'Pregled · 18 vježbi':'Train Along'
+ const nextWork=queue.slice(step+1).find(x=>['work','cardio','cool','stretch'].includes(x.kind))
+ const remaining=ms/1000+queue.slice(step+1).reduce((a,b)=>a+b.seconds,0)
+ const msg=q.kind==='warm'?'Hodaj lagano':q.kind==='cool'?'Uspori hod':q.kind==='cardio'?'Hodaj umjereno':q.kind==='stretch'?'Istezanje lista':q.kind==='switch'?'Sigurno spusti teret i promijeni stranu.':waiting?'Slijedi · '+ex[id][0]:ex[id][0]
+ const title=pausedByTab?'Pauzirano · nastavi kad želiš':!run&&readyStep?'Pauzirano':tag
+ const hint=waiting?(q.kind==='switch'?msg:'Pogledaj pokret prije početka.'):nextWork?'Slijedi · '+({cool:'Smirivanje',stretch:'Istezanje',cardio:'Kardio'}[nextWork.kind]||ex[nextWork.id][0])+(nextWork.side?' · '+nextWork.side:''):p.demo?'Kraj pregleda':'Slijedi ocjena treninga'
+ return `<section class="playerhead"><button aria-label="Zatvori trening" onclick="exitAsk()">${ic(9)}</button><small>${round}</small><button class="sound" onclick="beeps=!beeps;initSound();tone();this.textContent=beeps?'Zvuk ✓':'Bez zvuka'">${beeps?'Zvuk ✓':'Bez zvuka'}</button></section>
+ <div class="track"><i id="elapsed"></i></div>
+ <div class="center player ${waiting?'waiting':''}">
+ <small class="stageName">${title} ${q.side?' · '+q.side+' strana':''}</small>
+ <h1>${q.kind==='switch'?ex[id][0]:msg}</h1>
+ ${q.kind==='stretch'?'<div class=box><h2>'+q.side+' noga iza</h2><p>Osloni dlanove na zid. Zadrži zadnju petu na podu i blago savij prednje koljeno. Bez poskakivanja i bola.</p></div>':studio(false,id)}
+ <div class="counter"><time id="timer" role="timer">${readyStep?fmt(left):'···'}</time><small>${tag} · ${q.seconds} s</small></div>
+ <section class="controls">
+ <button aria-label="Ponovi interval" class="round" onclick="pausedByTab=false;enterStep()">↺</button>
+ <button aria-label="Pauziraj ili nastavi" id="play" ${readyStep?'':'disabled'} class="round big" onclick="toggle()">${ic(run||!readyStep?6:5)}</button>
+ <button aria-label="Dalje" class="round" onclick="pausedByTab=false;advance(true)">${ic(7)}</button></section>
+ <section class="queuehint"><b>${hint}</b><span id="remaining">${fmt(Math.ceil(remaining))}</span></section>
+ <button class="endbtn" onclick="exitAsk()">Završi trening</button>
+ </div>${confirmExit?`<div class="shade"><div class="stopbox"><h2>Prekinuti ${p.demo?'pregled':'trening'}?</h2><p>Prekinuta sesija se ne računa kao završen trening.</p><button class="cta" onclick="continueSession()">Nastavi</button>${p.demo?'':'<button class="endbtn" onclick="completed=false;finish()">Završi i ocijeni</button>'}<button class="endbtn" onclick="release();session=null;go(0)">Izađi bez upisa</button></div></div>`:''}`
 }
-function begin(r){rest=r;left=r?session.pause:session.work;run=false;toggle()}
-function toggle(){run=!run;if(run)end=Date.now()+left*1000;render()}
-function next(){
- if(!rest&&left>0)skipped=true
- if(idx===session.total-1){
-  if(session.extra){session={...session,seq:[17],work:session.extra,rounds:1,total:1,extra:0,finish:true};idx=0;begin(false);return}
-  completed=!skipped&&left===0;return review()
- }
- if(rest)idx++
- begin(!rest)
+function clock(){
+ if(!run||page!==4)return
+ ms=Math.max(0,end-performance.now())
+ const q=current(),n=Math.ceil(ms/1000)
+ if(n!==left&&n&&n<=3)tone(630)
+ left=n
+ $('timer').textContent=fmt(n)
+ let tail=queue.slice(step+1).reduce((a,b)=>a+b.seconds,0)
+ $('remaining').textContent=fmt(n+tail)
+ $('elapsed').style.width=100*(1-(tail+ms/1000)/queue.reduce((a,b)=>a+b.seconds,0))+'%'
+ if(ms<=0)advance()
 }
+setInterval(clock,100)
+function onHide(){
+ if(page!==4||confirmExit||readyStep&&!run)return
+ pausedByTab=true;pauseClock();render()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();else if(page===4&&run)keepAwake()})
+window.addEventListener('pagehide',onHide)
 
-let phase=0
-setInterval(()=>{if(run){left=Math.max(0,Math.ceil((end-Date.now())/1000));$('timer').textContent=fmt(left);if(!left)next()}
-if(page===4&&$('sideCue')){
- let move=session.seq[idx%session.seq.length]
- $('sideCue').textContent=!rest&&[3,11,13].includes(move)?(left>Math.ceil(session.work/2)?'Prva strana':'Druga strana'):''
-}
-if($('motion')){if(run||page==5)phase+=.075;$('motion').innerHTML=figure(page==5?detail:session.seq[(idx+Number(rest))%session.seq.length],.5-.5*Math.cos(phase),'')}},40)
 go(0);if(location.hash==='#goblet'){back=2;go(5)}
 </script></html>
