@@ -1,4 +1,4 @@
-# POGON · Kettlebell
+# KettleBell training
 
 Mobilni prototip na bosanskom jeziku za planiranje i praćenje kućnih treninga.
 
