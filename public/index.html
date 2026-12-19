@@ -38,24 +38,27 @@ body:has(#timer) .player time{font-size:clamp(56px,9dvh,92px);letter-spacing:-3p
 .playerhead small{text-align:center;letter-spacing:.4px;font-size:11px}
 .playerhead button:first-child{min-width:30px;min-height:40px}
 .live3.wide{max-width:none;padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-.wide .playerhead{position:sticky;top:0;background:#111214;z-index:5}
-.wide .player #coach{height:max(180px,100dvh - 485px)}
-#fsHint{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 16px;border:1px solid #57575c;background:#222327;color:white;border-radius:14px;z-index:8;font-size:13px;pointer-events:none}
-@media(min-width:760px) and (orientation:landscape){
- .wide .player:has(.studio){display:grid;grid-template-columns:60% 40%;align-items:center;align-content:center;min-height:calc(100dvh - 95px)}
- .wide .player .studio{grid-column:1;grid-row:1/7;margin-right:3vw}
- .wide .player>*:not(.studio){grid-column:2}
- .wide .player #coach{height:max(190px,100dvh - 220px)}
- .wide .player .controls{justify-content:center}
- .wide .player h1{font-size:clamp(24px,3vw,50px)}
- body:has(#timer) .wide .player time{font-size:clamp(60px,12dvh,150px)}
+
+.wide .playerhead,.wide .track,.wide .stageName,.wide .player h1,.wide .queuehint,.wide .player>.endbtn,
+.wide .player .modes,.wide .player .legend,.wide .player #cue,.wide .player .cam,.wide .counter small{display:none}
+.exitScreen{display:none}
+.wide .exitScreen{display:grid;place-items:center;color:#e2e3e6}
+.wide .exitScreen svg{width:20px;height:20px}
+.live3.wide{height:100dvh;overflow:hidden}
+.live3.wide .player{display:grid;height:100%;grid-template: minmax(0,1fr) auto auto / minmax(0,1fr);align-items:center;gap:1dvh}
+.live3.wide .player>*{grid-column:1;grid-row:auto;min-width:0}
+.live3.wide .player .studio{margin:0;position:relative;align-self:stretch;min-height:0;grid-row:1;grid-column:1}
+.live3.wide .player #coach{position:absolute;inset:0;height:100%;overflow:hidden}
+.live3.wide .player>.box{max-height:100%;overflow:auto;margin:0}
+.live3.wide .player .controls{margin:0 0 1dvh;gap:clamp(8px,3vw,25px)}
+body:has(#timer) .wide .player time{display:block;font-size:min(27vw,14dvh,160px);line-height:1}
+@media(orientation:landscape){
+ .live3.wide .player{grid-template:1fr 1fr / minmax(0,1fr) max(38%,240px)}
+ .live3.wide .player .studio,.live3.wide .player>.box{grid-column:1;grid-row:1/3}
+ .live3.wide .player .counter{grid-column:2;grid-row:1;align-self:end}
+ .live3.wide .player .controls{grid-column:2;grid-row:2;align-self:start;gap:clamp(6px,calc(7vw - 50px),28px);margin-top:3dvh}
+ body:has(#timer) .wide .player time{font-size:min(12vw,25dvh,180px)}
 }
-@media(max-height:540px) and (orientation:landscape){
- .wide .player #coach{height:max(155px,100dvh - 175px)}
- .wide .player h1{font-size:19px}
- .wide .player .endbtn{padding:5px}
-}
-@media(max-width:370px){.live3 .playerhead{gap:4px}.playerhead small{font-size:10px}.live3{padding-inline:10px}}
 </style><main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),app=$('app'),icons=['M3 10L12 3 21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 15L11 18 16 13','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M4 20V14M11 20V9M18 20V4','M9 5L16 12 9 19','M6 4L20 12 6 20Z','M8 5V19M16 5V19','M5 5L15 12 5 19ZM19 5V19','M15 5L8 12 15 19','M5 5L19 19M5 19L19 5','M4 13L10 19 21 5']
@@ -455,7 +458,7 @@ async function keepAwake(){
  lock=item;item.addEventListener('release',()=>{if(lock===item)lock=null})}catch{}
 }
 const root=document.documentElement
-let expandedFallback=false,hintTimeout
+let expandedFallback=false
 function nativeScreen(){return (document.fullscreenElement||document.webkitFullscreenElement)===root}
 function syncScreen(){
  const wide=page===4&&(expandedFallback||nativeScreen())
@@ -466,7 +469,7 @@ function syncScreen(){
   button.querySelector('span').textContent=wide?'Smanji':'Cijeli ekran'
   button.querySelector('path').setAttribute('d',wide?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
  }
- if(!wide)$('fsHint')?.remove()
+
 }
 async function shrink(){
  expandedFallback=false
@@ -482,12 +485,7 @@ async function expandPlayer(){
   expandedFallback=!nativeScreen()
  }catch{expandedFallback=page===4}
  syncScreen()
- if(page!==4)return
- const hint=document.createElement('div')
- hint.id='fsHint';hint.role='status'
- hint.textContent=(expandedFallback?'Prošireni prikaz · ':'')+'Za izlaz pritisni Smanji ili Esc.'
- document.body.append(hint)
- clearTimeout(hintTimeout);hintTimeout=setTimeout(()=>hint.remove(),4000)
+
 }
 for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncScreen)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expandedFallback)shrink()})
@@ -557,7 +555,7 @@ function workout(p){
  const msg=q.kind==='warm'?'Hodaj lagano':q.kind==='cool'?'Uspori hod':q.kind==='cardio'?'Hodaj umjereno':q.kind==='stretch'?'Istezanje lista':q.kind==='switch'?'Sigurno spusti teret i promijeni stranu.':waiting?'Slijedi · '+ex[id][0]:ex[id][0]
  const title=pausedByTab?'Pauzirano · nastavi kad želiš':!run&&readyStep?'Pauzirano':tag
  const hint=waiting?(q.kind==='switch'?msg:'Pogledaj pokret prije početka.'):nextWork?'Slijedi · '+({cool:'Smirivanje',stretch:'Istezanje',cardio:'Kardio'}[nextWork.kind]||ex[nextWork.id][0])+(nextWork.side?' · '+nextWork.side:''):p.demo?'Kraj pregleda':'Slijedi ocjena treninga'
- return `<section class="playerhead"><button aria-label="Zatvori trening" onclick="exitAsk()">${ic(9)}</button><small>${round}</small><button class="sound" onclick="beeps=!beeps;initSound();tone();this.textContent=beeps?'Zvuk ✓':'Bez zvuka'">${beeps?'Zvuk ✓':'Bez zvuka'}</button><button id="expand" onclick="expandPlayer()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path/></svg><span>Cijeli ekran</span></button></section>
+ return `<section class="playerhead"><button aria-label="Zatvori trening" onclick="exitAsk()">${ic(9)}</button><small>${round}</small><button class="sound" onclick="beeps=!beeps;initSound();tone();this.textContent=beeps?'Zvuk ✓':'Bez zvuka'">${beeps?'Zvuk ✓':'Bez zvuka'}</button><button id="expand" onclick="expandPlayer()" title="Za izlaz koristi ikonu za smanjivanje ili Esc"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path/></svg><span>Cijeli ekran</span></button></section>
  <div class="track"><i id="elapsed"></i></div>
  <div class="center player ${waiting?'waiting':''}">
  <small class="stageName">${title} ${q.side?' · '+q.side+' strana':''}</small>
@@ -567,7 +565,8 @@ function workout(p){
  <section class="controls">
  <button aria-label="Ponovi interval" class="round" onclick="pausedByTab=false;enterStep()">↺</button>
  <button aria-label="Pauziraj ili nastavi" id="play" ${readyStep?'':'disabled'} class="round big" onclick="toggle()">${ic(run||!readyStep?6:5)}</button>
- <button aria-label="Dalje" class="round" onclick="pausedByTab=false;advance(true)">${ic(7)}</button></section>
+ <button aria-label="Dalje" class="round" onclick="pausedByTab=false;advance(true)">${ic(7)}</button>
+ <button aria-label="Smanji" title="Smanji (Esc)" class="round exitScreen" onclick="shrink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg></button></section>
  <section class="queuehint"><b>${hint}</b><span id="remaining">${fmt(Math.ceil(remaining))}</span></section>
  <button class="endbtn" onclick="exitAsk()">Završi trening</button>
  </div>${confirmExit?`<div class="shade"><div class="stopbox"><h2>Prekinuti ${p.demo?'pregled':'trening'}?</h2><p>Prekinuta sesija se ne računa kao završen trening.</p><button class="cta" onclick="continueSession()">Nastavi</button>${p.demo?'':'<button class="endbtn" onclick="completed=false;finish()">Završi i ocijeni</button>'}<button class="endbtn" onclick="release();session=null;go(0)">Izađi bez upisa</button></div></div>`:''}`
