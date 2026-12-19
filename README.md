@@ -1,0 +1,7 @@
+# POGON · Kettlebell
+
+Mobilni prototip na bosanskom jeziku za planiranje i praćenje kućnih treninga.
+
+Otvori `public/index.html` direktno ili pokreni `npm start` uz Node.js 22 ili noviji. Lokalna adresa je http://localhost:3000. Server koristi varijablu `PORT` i podržava provjeru dostupnosti na `/health`.
+
+Postavke i ocjene ostaju u lokalnoj memoriji preglednika. Demo nema korisničke račune, sinhronizaciju ni zaštitu pristupa. Primjeri treninga i animacije služe za provjeru interfejsa. Tehnika izvođenja nije stručno provjerena.
