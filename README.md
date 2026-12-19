@@ -15,3 +15,11 @@ Ciljevi i fokus podržavaju višestruki izbor. Kada se termini dodiruju, planer 
 Osnova su opće smjernice [ACSM](https://acsm.org/resistance-training-guidelines-update-2026/) i [CDC](https://www.cdc.gov/physical-activity-basics/guidelines/adults.html). Trajanje intervala, lakša četvrta sedmica i reakcija na subjektivnu ocjenu napora dizajn su ove aplikacije. Program ne određuje težinu utega i ne može procijeniti tehniku. Vježbe bez opterećenja dopunjavaju trening kettlebellom.
 
 Plan, dnevnik i samoprocjena spremaju se u localStorage ovog preglednika. Za probu otvori Plan, odaberi više ciljeva i fokusa, zatim provjeri raspored, zamjene i opciju Vrati. Provjeri i oznake nakon ponovnog učitavanja stranice.
+
+## Goblet Squat · 3D
+
+Train koristi sportski model, a Muscles i Technique dijele njegovu geometriju s grafitnim materijalom. `public/athlete.json` sadrži devet poza obrađenih u Blenderu 4.3.2, komprimirane koordinate, indekse i maske. Preglednik interpolira poze i računa normale. Oznake mišićnih grupa su shematske.
+
+Osnova je [MakeHuman](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data), mreža base.obj, default.mhskel, default_weights.mhw i dva morph targeta. Osnovni grafički resursi imaju [CC0 licencu](https://www.makehumancommunity.org/about/license.html). Aplikacija ne koristi MakeHuman programski kod.
+
+Za ponovnu izradu pokreni `python tools/athlete/build.py` uz NumPy, SciPy i Blender na PATH. Skripta preuzima javne izvorne podatke, provjerava kontrolne sume i generira athlete.json.

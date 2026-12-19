@@ -14,10 +14,10 @@ createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;
   }
-  if (path === '/three.js' || path === '/coach.js') {
-    const file = path === '/three.js' ? './node_modules/three/build/three.module.min.js' : './public/coach.js';
+  if (path === '/athlete.json' || path === '/three.js' || path === '/coach.js') {
+    const file = path === '/athlete.json' ? './public/athlete.json' : path === '/three.js' ? './node_modules/three/build/three.module.min.js' : './public/coach.js';
     readFile(new URL(file, import.meta.url)).then(data => {
-      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(data);
+      res.writeHead(200, { 'Content-Type': path === '/athlete.json' ? 'application/json' : 'text/javascript', 'Cache-Control': 'no-cache' }).end(data);
     }).catch(() => res.writeHead(404).end());
     return;
   }
