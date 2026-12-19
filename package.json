@@ -2,6 +2,13 @@
   "name": "kettlebell-training",
   "private": true,
   "version": "0.1.0",
-  "scripts": { "start": "node server.mjs" },
-  "engines": { "node": ">=22" }
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "three": "0.160.1"
+  }
 }
