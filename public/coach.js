@@ -66,7 +66,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 renderer.setClearColor(0,0)
 const palette={}
 function paint(color,metalness=.07){return palette[color]??=new T.MeshStandardMaterial({color,metalness,roughness:.57})}
-const skin=paint(0xcbcdd0),dark=paint(0x343943),mid=paint(0x727986),sole=paint(0xeeeeea),iron=paint(0xed521d,.38),black=paint(0x202328,.38),primary=paint(0xff6424),secondary=paint(0xffbf58)
+const skin=paint(0xc98b68),dark=paint(0x20262e),mid=paint(0x58636b),sole=paint(0xeeeeea),iron=paint(0xed521d,.38),black=paint(0x202328,.38),primary=paint(0xff6424),secondary=paint(0xffbf58)
 function attach(parent,obj,x=0,y=0,z=0){parent.add(obj);obj.position.set(x,y,z);return obj}
 const group=(parent,...xyz)=>attach(parent,new T.Group(),...xyz)
 function mesh(parent,geo,mat,...xyz){return attach(parent,new T.Mesh(geo,mat),...xyz)}
@@ -93,14 +93,32 @@ function orient(o,a,b){
 }
 const hot=[],warm=[]
 function mark(obj,list=hot){list.push([obj,obj.material]);return obj}
+const jersey=paint(0x425663),hair=paint(0x2f231e),beard=paint(0x54382d),lips=paint(0x834538),seam=paint(0xe38554)
 const body=group(scene)
-form(body,dark,[[-.08,.035,.04],[0,.16,.105],[.09,.145,.1],[.15,.132,.094],[.24,.153,.107],[.34,.19,.125],[.43,.20,.12],[.49,.174,.091],[.54,.083,.069],[.55,.045,.04]])
-mark(form(body,mid,[[.104,.143,.1],[.16,.136,.098],[.225,.153,.109],[.28,.172,.115]]),warm)
+form(body,jersey,[[-.08,.035,.04],[0,.16,.105],[.09,.145,.1],[.15,.132,.094],[.24,.153,.107],[.34,.19,.125],[.43,.20,.12],[.49,.174,.091],[.54,.083,.069],[.55,.045,.04]])
+mark(form(body,jersey,[[.104,.143,.1],[.16,.136,.098],[.225,.153,.109],[.28,.172,.115]]),warm)
 form(body,skin,[[.485,.075,.065],[.56,.058,.065],[.65,.06,.055]])
-const head=group(body,0,.575,.018)
+form(body,dark,[[-.074,.045,.06],[0,.165,.11],[.096,.149,.107],[.113,.147,.105]])
+form(body,black,[[.081,.152,.109],[.105,.151,.107]])
+form(body,mid,[[.505,.104,.078],[.534,.085,.076],[.541,.073,.069]])
+const head=group(body,0,.57,.018)
 form(head,skin,[[0,.026,.04,.044],[.02,.054,.067,.036],[.075,.084,.096,.014],[.147,.09,.106],[.196,.076,.089],[.221,.05,.064],[.234,.001,.001]])
-oval(head,mid,0,.17,-.016,.093,.077,.109)
-oval(head,skin,0,.081,.106,.012,.021,.016)
+// Layered hairline, jaw and facial landmarks move with the head.
+oval(head,hair,0,.155,-.037,.094,.089,.096)
+oval(head,hair,0,.205,.012,.093,.052,.102).rotation.x=-.12
+oval(head,hair,-.024,.218,.053,.073,.041,.069).rotation.z=.2
+oval(head,hair,.041,.201,.041,.055,.034,.069)
+form(head,beard,[[-.003,.019,.024,.058],[.008,.045,.057,.039],[.025,.064,.071,.032],[.052,.074,.079,.009]])
+oval(head,skin,0,.087,.105,.012,.028,.016)
+oval(head,skin,0,.073,.113,.015,.01,.012)
+oval(head,lips,0,.046,.106,.024,.003,.004)
+for(const s of [-1,1]){
+ oval(head,hair,s*.081,.142,.018,.012,.046,.048)
+ oval(head,beard,s*.074,.064,.036,.008,.043,.015).rotation.x=-.46
+ oval(head,sole,s*.036,.103,.102,.015,.006,.006)
+ oval(head,hair,s*.036,.103,.108,.006,.006,.003)
+ oval(head,hair,s*.037,.118,.103,.022,.005,.006).rotation.z=.09*s
+}
 const bell=group(body,0,.347,.227)
 oval(bell,iron,0,0,0,.102,.096,.1)
 oval(bell,black,0,0,.094,.04,.04,.008)
@@ -109,14 +127,18 @@ mesh(bell,new T.TubeGeometry(bar,48,.016,12,false),black)
 const sides=[]
 for(const s of [-1,1]){
  oval(head,skin,s*.085,.09,-.005,.016,.028,.016)
- oval(body,dark,s*.102,.384,.087,.093,.068,.04)
- mark(oval(body,mid,s*.078,.33,-.091,.074,.13,.033),warm)
+ oval(body,jersey,s*.095,.39,.064,.088,.08,.045)
+ mark(oval(body,jersey,s*.078,.33,-.091,.074,.13,.033),warm)
  mark(oval(body,dark,s*.068,.014,-.048,.103,.114,.086))
  const shoulder=V(s*.197,.446,0),hand=V(.085*s,.462,.227)
  const axis=hand.clone().sub(shoulder).normalize(),down=V(0,-1,0)
  const elbow=shoulder.clone().lerp(hand,.60).addScaledVector(down.addScaledVector(axis,-down.dot(axis)).normalize(),.242)
  const upper=group(body),fore=group(body);orient(upper,shoulder,elbow);orient(fore,elbow,hand)
- oval(body,skin,...shoulder.toArray(),.073,.081,.075)
+ oval(body,jersey,...shoulder.toArray(),.075,.079,.078)
+ form(upper,jersey,[[0,.074,.077],[.2,.076,.079],[.46,.067,.071]])
+ form(upper,mid,[[.42,.069,.072],[.47,.068,.072]])
+ form(upper,jersey,[[.47,.068,.072],[.472,.044,.042]])
+ if(s<0)form(fore,black,[[.74,.037,.039],[.84,.035,.037]])
  form(upper,skin,[[0,.06,.062],[.23,.063,.066],[.54,.052,.06],[.9,.042,.041],[1,.039,.04]])
  oval(body,skin,...elbow.toArray(),.042,.043,.042)
  form(fore,skin,[[0,.04,.039],[.27,.048,.046],[.68,.032,.035],[1,.026,.026]])
@@ -126,15 +148,20 @@ for(const s of [-1,1]){
  oval(foot,sole,0,.022,.056,.061,.021,.146)
  oval(foot,dark,0,.048,.059,.057,.038,.14)
  oval(foot,mid,0,.068,.01,.053,.054,.088)
+ for(let j=0;j<4;j++)oval(foot,sole,0,.112-j*.009,.045+j*.018,.036,.004,.006)
+ oval(foot,seam,s*.053,.057,.042,.006,.012,.065).rotation.x=.15
  const thigh=group(scene),shin=group(scene)
  // Local +Y points from knee to hip, local +Z towards the front of the thigh.
- form(thigh,dark,[[0,.06,.061],[.16,.072,.073],[.48,.086,.093],[.78,.101,.105],[1,.091,.096]])
- mark(oval(thigh,mid,0,.51,.054,.078,.46,.056))
- mark(oval(thigh,mid,s*.056,.56,.019,.042,.417,.077))
- oval(thigh,mid,0,0,.005,.059,.067,.057).scale.y=.15
+ form(thigh,skin,[[0,.06,.061],[.16,.072,.073],[.48,.086,.093],[.78,.101,.105],[1,.091,.096]])
+ form(thigh,dark,[[.26,.075,.085],[.28,.089,.098],[.48,.093,.1],[.80,.107,.114],[1,.096,.099]])
+ form(thigh,mid,[[.28,.09,.099],[.31,.091,.1]])
+ oval(thigh,seam,s*.098,.62,.011,.007,.273,.008)
+ const quad=mark(oval(thigh,dark,0,.51,.054,.078,.46,.056));quad.userData.overlay=true
+ mark(oval(thigh,dark,s*.056,.56,.019,.042,.417,.077)).userData.overlay=true
+ oval(thigh,skin,0,0,.005,.059,.067,.057).scale.y=.15
  form(shin,skin,[[0,.037,.039],[.16,.037,.042],[.4,.048,.052,-.01],[.65,.061,.068,-.017],[.8,.059,.063,-.012],[1,.053,.051]])
  oval(shin,skin,0,1,0,.056,.13,.057)
- form(shin,mid,[[0,.041,.041],[.17,.041,.045],[.23,.043,.047]])
+ form(shin,sole,[[0,.041,.041],[.17,.041,.045],[.23,.043,.047]])
  sides.push({s,thigh,shin,ankle:V(s*.197,.087,0),knee:V(),hip:V()})
 }
 scene.add(new T.HemisphereLight(0xffffff,0x8c8390,1.55))
@@ -180,7 +207,7 @@ function draw(){
  cam.position.set(4*Math.sin(angle),center.y+.61,4*Math.cos(angle));cam.lookAt(center);cam.updateProjectionMatrix()
  for(const [list,col] of [[hot,primary],[warm,secondary]]){
   col.emissive.setHex(list===hot?0xff4500:0xffa520);col.emissiveIntensity=.07+.22*f
-  for(const [o,normal] of list)o.material=mode===1?col:normal
+  for(const [o,normal] of list){o.material=mode===1?col:normal;if(o.userData.overlay)o.visible=mode===1}
  }
  renderer.render(scene,cam)
  if(by('scrub'))by('scrub').value=Math.round(cycle*1000)
