@@ -237,6 +237,8 @@ function setAreas(i){
    }else if([14,15,16,4].includes(i)){
     a=i===4?Math.min(x-.145,y-1.33,1.51-y):Math.min(y-1.296,1.461-y,z-.042,.165-x)
     if(arm)b=Math.min(y-1.19,1.395-y)
+   }else if(i===18){
+    a=Math.max(Math.min(.92-y,y-.50,x-.04),Math.min(x-.145,y-1.20,1.52-y));b=Math.min(y-1.05,1.37-y,.17-x)
    }else if(i===17){
     a=Math.min(.916-y,y-.555,x-.04)
     b=Math.min(.477-y,y-.17,.015-z)
@@ -250,7 +252,7 @@ function setAreas(i){
  geo.attributes.zone.needsUpdate=true
 }
 let exercise=0,clip=null,ready=false,mirrorSign=1
-const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59]
+const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72]
 function stageFor(i){
  chair.visible=i===6;wall.visible=i===14;bench.visible=i===11||i===15
  bench.position.set(i===11?-.36*mirrorSign:0,i===11?.65:.709,i===11?.414:1.28)
@@ -278,7 +280,7 @@ function animatePose(f){
   k.elbow.fromArray(m,j+8);k.wrist.fromArray(m,j+11)
  }
  bell.position.copy(V(...m.slice(36,39)).sub(body.position).applyAxisAngle(V(1,0,0),-m[7]))
- bell.rotation.set(m[39]-m[7],m[40],exercise===4?-.545:0,"XZY")
+ if(exercise===18){bell.quaternion.setFromAxisAngle(V(1,0,0),-m[7]).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),m[40])).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),m[39]))}else bell.rotation.set(m[39]-m[7],m[40],exercise===4?-.545:0,"XZY")
  features.visible=hairGroup.visible=mode===0
 }
 function framing(f){
@@ -287,6 +289,7 @@ function framing(f){
  if(i===15)return [.631,.67,1.02]
  if(i===16)return [.43,.39,.99]
  if(i===4)return [1.02,0,1.13]
+ if(i===18)return [1.02,0,1.10]
  if([1,5,8,9].includes(i))return [.89-.24*f,i===5?.18:.045,1-.182*f]
  if([2,10,11].includes(i))return [.68,.095,.789]
  if([0,6,7].includes(i))return [.89-.222*f,0,.986-.21*f]
@@ -297,6 +300,7 @@ function exerciseCue(phase){
  if(mode===2)return host.dataset.guide
  const i=exercise
  if([3,12,17].includes(i))return i===17?'Hodanje u mjestu':'Marš u mjestu'
+ if(i===18){const t=(cycle*2)%1;return t<.195?'Čučanj':t<.39?'Ustani':t<.49?'Podigni uz prsa':t<.86?(cycle<.5?'Halo · lijevo':'Halo · desno'):'Spusti kettlebell'}
  if(i===13)return 'Stabilno držanje'
  if([2,10,11].includes(i))return phase<2?'Povlačenje':'Kontrolisano spuštanje'
  if(i===4)return phase<2?'Potisak':'Spuštanje'
@@ -338,7 +342,7 @@ function draw(){
  if(!w||!h)return
  if(canvas.clientWidth!==w||canvas.clientHeight!==h)renderer.setSize(w,h)
  let f=(1-Math.cos(2*Math.PI*cycle))/2
- if([3,12,17].includes(exercise))f=cycle
+ if([3,12,17,18].includes(exercise))f=cycle
  if(exercise===7||exercise===10)f=Math.min(1,f*1.27)
  pose(f)
  const [y,z,size]=framing(f)
@@ -357,7 +361,7 @@ function draw(){
  const near=sides[Math.sin(angle)>0?1:0]
  if(clip){
   let top=body.localToWorld(V(0,.47,.02))
-  overlay.innerHTML=[2,4,10,11,14,15,16].includes(exercise)?line(top,near.hip)+dot(near.elbow)+dot(near.wrist):[1,8,9,5].includes(exercise)?line(top,near.hip)+dot(near.hip):dot(near.knee)+line(near.knee,near.ankle)
+  overlay.innerHTML=exercise===18?dot(near.elbow)+dot(near.wrist)+line(near.elbow,near.wrist)+dot(near.knee)+line(near.knee,near.ankle):[2,4,10,11,14,15,16].includes(exercise)?line(top,near.hip)+dot(near.elbow)+dot(near.wrist):[1,8,9,5].includes(exercise)?line(top,near.hip)+dot(near.hip):dot(near.knee)+line(near.knee,near.ankle)
   return
  }
  const local=(x,y,z)=>body.localToWorld(V(x,y,z))
@@ -369,7 +373,7 @@ function draw(){
 function loop(now){
  if(!host?.isConnected){active=false;return}
  if(renderer.cpu&&now-last<40){requestAnimationFrame(loop);return}
- if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:4500))%1
+ if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:exercise===18?12000:4500))%1
  last=now;if(host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped)||drag!=null||canvas.clientWidth!==host.clientWidth||canvas.clientHeight!==host.clientHeight)draw();requestAnimationFrame(loop)
 }
 async function mount(){

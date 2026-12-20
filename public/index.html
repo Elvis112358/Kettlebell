@@ -67,6 +67,7 @@ const ex=[['Goblet čučanj','Noge','Kvadricepsi, gluteusi','Čučanj'],['Mrtvo 
 function variation(n,t,cl){
  const line=(pts,w,c)=>'<polyline points="'+pts+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'
  let front='#d5d4d0',gray='#797d86',orange='#ff632d',parts=''
+ if(n===18){return '<svg class="'+cl+'" viewBox="0 0 200 206"><path d="M65 45 A38 38 0 1 1 131 65" fill="none" stroke="#ff632d" stroke-width="7" stroke-linecap="round"/><path d="M128 47 L131 65 113 62" fill="none" stroke="#ff632d" stroke-width="6"/><circle cx="100" cy="49" r="17" fill="#d5d4d0"/><path d="M100 71 V127 M100 127 L65 158 54 187 M100 127 L135 158 146 187 M100 80 L65 100 79 57 M100 80 L135 100 121 57" fill="none" stroke="#d5d4d0" stroke-width="12" stroke-linecap="round"/><path d="M91 26 V18 H109 V26" stroke="#ff632d" stroke-width="5" fill="none"/><circle cx="100" cy="33" r="12" fill="#ff632d"/></svg>'}
  if(n>=14&&n<=16){
   const wall=n===14,low=n===16
   const base=wall?[80,184]:low?[70,177]:[26,185],hand=wall?[168,68]:low?[158,185]:[163,115]
@@ -107,7 +108,7 @@ ex.push(
  ['Sklek uza zid','Prsa','Prsa, ramena, triceps','Potisak'],
  ['Sklek na povišenju','Prsa','Prsa, ramena, triceps','Potisak'],
  ['Sklek na koljenima','Prsa','Prsa, ramena, triceps','Potisak'],
- ['Hodanje','Kondicija','Noge, kardiorespiratorni sistem','Aktivni oporavak'])
+ ['Hodanje','Kondicija','Noge, kardiorespiratorni sistem','Aktivni oporavak'],['Squat to Alternating Halo','Cijelo tijelo','Kvadricepsi, gluteusi, ramena, trup i gornja leđa','Čučanj + halo'])
 const guides=[
  'Drži teret uz prsa i pete na podu.','Odmakni kukove unazad, a teret drži blizu tijela.',
  'Primi ručku objema rukama. Povuci prema trbuhu bez trzaja.','Marširaj uspravno. Spusti teret prije promjene strane na pola intervala.',
@@ -118,8 +119,8 @@ const guides=[
  'Drži kettlebell uz prsa objema rukama. Marširaj bez naginjanja.','Stoj uspravno s teretom uz bok. Sigurno ga spusti i zamijeni stranu na pola intervala.',
  'Dlanovi na zidu u visini prsa. Savij laktove i približi prsa zidu pa se odgurni.',
  'Osloni dlanove na stabilnu nepomičnu radnu ploču. Zadrži ravnu liniju tijela.',
- 'Osloni se na dlanove i koljena. Ramena, kukove i koljena drži u liniji.','Hodaj laganim tempom bez dodatnog tereta.']
-const mastery=['Nisam probao','Učim','Usvojeno'],libraryFilters=['Sve','♥ Omiljene','Usvojeno','Učim','Nisam probao',...parts.slice(1),'Kondicija']
+ 'Osloni se na dlanove i koljena. Ramena, kukove i koljena drži u liniji.','Hodaj laganim tempom bez dodatnog tereta.','Drži kettlebell objema rukama. Čučni kontrolisano, uspravi se, podigni teret i polako kruži oko glave. Spusti ga pa ponovi u drugom smjeru. Koristi samo težinu kojom potpuno vladaš.']
+const mastery=['Nisam probao','Učim','Usvojeno'],libraryFilters=['Sve','♥ Omiljene','Usvojeno','Učim','Nisam probao',...parts.slice(1),'Cijelo tijelo','Kondicija']
 let prefs={},swaps={},session=null,notice='',undo=null,personal='Sve'
 try{({prefs={},swaps={}}=JSON.parse(localStorage.kbChoices||'{}'))}catch{}
 function remember(){try{localStorage.kbChoices=JSON.stringify({prefs,swaps})}catch{notice='Preglednik ne može sačuvati promjene.'}}
@@ -199,9 +200,10 @@ function programUI(){
  const insight='<div class="box rules"><small class=on>Raspored opterećenja</small><p>Snaga · '+(strong.map(i=>names[i]).join(' / ')||'Odaberi dane')+'</p>'+(light.length?'<p>Lagano hodanje · '+light.map(i=>names[i]).join(' / ')+'</p>':'')+(strong.length<2?'<p class=on>Za dva treninga snage odaberi dane s barem jednim danom razmaka.</p>':'')+'<p>'+draft[4]*strong.length+' treninga snage · '+draft[4]*light.length+' lakših dana</p><details><summary>Kako je sastavljen plan?</summary><p>Za zdrave odrasle. Svaki trening snage uključuje čučanj, pregib u kuku, povlačenje, potisak i stabilizaciju. Između takvih treninga ostaje bar jedan dan. Uzastopne dane po potrebi pretvaramo u laganu šetnju.</p><p>Prvo uvježbaj pokrete, zatim postepeno povećavaj obim. Svaka četvrta sedmica je lakša. Nakon ocjene 8–10 sljedeći trening snage ima kraće intervale rada. Ne moraš raditi do otkaza niti završiti interval po svaku cijenu.</p><p>Omiljene i usvojene vježbe imaju prednost unutar iste grupe. Vrijeme, rotacija i lakše sedmice su pravila aplikacije. Nisu individualni recept stručnjaka.</p><p><a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM 2026</a> · <a href="https://www.cdc.gov/physical-activity-basics/guidelines/adults.html" target="_blank" rel="noopener">CDC</a></p></details></div>'
  return out.replace('<button class=cta ',insight+'<button class=cta ')
 }
-const pools=[[0,6,7],[1,8,9],[2,10,11],[14,15,16,4],[3,12,13]]
+const pools=[[0,6,7,18],[1,8,9],[2,10,11],[14,15,16,4],[3,12,13]]
 function optionsFor(k,c){
  return pools[k].filter(i=>{
+  if(i===18)return skill(i)===2
   if(i===4)return false
   if(i===9||i===16||i===7)return c[0]!=='Beginner'||skill(i)===2
   return true
@@ -379,7 +381,7 @@ async function mountStudio(){
 function render(){
 let html='<header><strong><i></i>KettleBell training</strong><span class=badge>KB / TRAIN</span></header>',nav='<nav>'+['Danas','Plan','Vježbe','Dnevnik'].map((s,i)=>'<button class="'+(page==i?'on':'')+'" onclick="go('+i+')">'+ic(i)+s+'</button>').join('')+'</nav>';
 if(page==0){
- const demo='<button class=quick onclick="start(\'demo\')">'+ic(5)+'Demo · 18 simulacija · 02:42</button>'
+ const demo='<button class=quick onclick="start(\'demo\')">'+ic(5)+'Demo · 19 simulacija · 02:57</button>'
  html+=calendar().replace('<section class=sub>',demo+'<section class=sub>')
  if(!html.includes('class=quick'))html+=demo
 }
@@ -390,7 +392,7 @@ app.classList.toggle('live3',page===4)
 if(page===4){nav='';html=workout(session)}
 if(page===8){html+='<div class=hero><small>Train Along</small><h1>Kraj pregleda</h1><p>Pregled nije upisan kao trening.</p><button class=cta onclick="go(0)">Nazad na plan</button></div>'}
 if(page===5&&detail===0){nav='';html=coachDetail()}else if(page===5){
- nav='';html=`<section><button class=round aria-label="Nazad" onclick="go(back)">${ic(8)}</button><small class=on>3D · ${ex[detail][3]}</small></section><div class="viewer center"><h1>${ex[detail][0]}</h1>${studio(true)}<p>${guides[detail]}</p><div class=box><small>Mišićne grupe</small><br>${ex[detail][2]}</div><p>Ilustrativna simulacija · bez stručne validacije</p></div>`
+ nav='';html=`<section><button class=round aria-label="Nazad" onclick="go(back)">${ic(8)}</button><small class=on>3D · ${ex[detail][3]}</small></section><div class="viewer center"><h1>${ex[detail][0]}</h1>${studio(true)}<p>${guides[detail]}</p><div class=box><small>Mišićne grupe</small><br>${ex[detail][2]}</div>${detail===18?`<div class="box"><small>Tehnika · napredovanje</small><p>16 kg samo ako možeš polako i bez trzaja kontrolisati cijeli krug. Ako ne možeš, vježbaj bez tereta ili uz lakši uteg. 24 kg nije cilj ove vježbe dok pokret nije siguran.</p><button class="cta" onclick="start('halo')">Pokreni probu · 36 s</button></div>`:''}<p>Ilustrativna simulacija · bez stručne validacije</p></div>`
 }
 if(page==6){nav='';html='<header><strong><i></i>KettleBell training</strong><button class=round onclick="go(0)">'+ic(9)+'</button></header><small><em>'+labelOf(cfg[2])+' / '+labelOf(cfg[1])+'</em></small><h1>Kako je prošlo?</h1><div class=center><time class=on id=num>'+score+'</time> / 10</div><label>Koliko ti je bilo teško?</label><section class=rating>'+Array.from({length:10},(_,i)=>'<button class="chip '+(i+1==score?'on':'')+'" onclick="score='+(i+1)+';note=$(\'note\').value;render()">'+(i+1)+'</button>').join('')+'</section><section><p>Vrlo lako</p><p>Maksimalan napor</p></section><textarea id=note placeholder="Kako si se osjećao? Šta bi promijenio?"></textarea><button class=cta onclick="record()">'+(activeDate()?'Sačuvaj završeni trening':'Sačuvaj kao probu')+'</button>'}
 if(page===5){
@@ -433,7 +435,7 @@ function queueFor(p){
    add('work',id,Math.ceil(p.work/2),r,j,'Lijeva')
    add('switch',id,8,r,j,'Desna')
    add('work',id,Math.floor(p.work/2),r,j,'Desna')
-  }else add('work',id,p.work,r,j)
+  }else add('work',id,p.demo&&id===18?12:p.work,r,j)
  }
  if(p.extra)add('cardio',17,p.extra)
  if(p.cool){
@@ -492,8 +494,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expandedFallback)sh
 function release(){shrink();token++;run=false;if(lock){lock.release().catch(()=>{});lock=null}}
 function start(kind='normal'){
  initSound();pausedByTab=false;confirmExit=false
- const p=kind==='demo'?demoSession():plan(cfg,selected)
- session={...p,original:p.seq.slice(),early:kind==='early',practice:kind==='practice'||!!p.demo}
+ const p=kind==='halo'?{seq:[18],work:36,pause:0,extra:0,rounds:1,total:1,title:ex[18][0]}:kind==='demo'?demoSession():plan(cfg,selected)
+ session={...p,original:p.seq.slice(),early:kind==='early',practice:kind==='practice'||kind==='halo'||!!p.demo}
  queue=queueFor(p);step=0;skipped=false;completed=false;sessionDay=selected;page=4;scrollTo(0,0);keepAwake();enterStep()
 }
 function enterStep(){
@@ -549,7 +551,7 @@ function record(){
 function workout(p){
  const q=current(),id=q.id,waiting=['ready','rest','switch'].includes(q.kind)
  const tag={work:p.demo?'Pregled':'Rad',ready:'Pripremi se',rest:'Odmor',switch:'Promijeni stranu',cardio:'Kardio',warm:'Zagrijavanje',cool:'Smirivanje',stretch:'Istezanje'}[q.kind]
- const round=q.round?'Krug '+q.round+'/'+p.rounds+' · '+(q.number+1)+'/'+p.seq.length:p.demo?'Pregled · 18 vježbi':'Train Along'
+ const round=q.round?'Krug '+q.round+'/'+p.rounds+' · '+(q.number+1)+'/'+p.seq.length:p.demo?'Pregled · '+p.seq.length+' vježbi':'Train Along'
  const nextWork=queue.slice(step+1).find(x=>['work','cardio','cool','stretch'].includes(x.kind))
  const remaining=ms/1000+queue.slice(step+1).reduce((a,b)=>a+b.seconds,0)
  const msg=q.kind==='warm'?'Hodaj lagano':q.kind==='cool'?'Uspori hod':q.kind==='cardio'?'Hodaj umjereno':q.kind==='stretch'?'Istezanje lista':q.kind==='switch'?'Sigurno spusti teret i promijeni stranu.':waiting?'Slijedi · '+ex[id][0]:ex[id][0]

@@ -28,7 +28,7 @@ createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;
   }
-  const motion = /^\/move(?:[1-9]|1[0-7])\.json$/.test(path);
+  const motion = /^\/move(?:[1-9]|1[0-8])\.json$/.test(path);
   if (motion || path === '/athlete.json' || path === '/three.js' || path === '/coach.js') {
     const file = motion ? './public'+path : path === '/athlete.json' ? './public/athlete.json' : path === '/three.js' ? './node_modules/three/build/three.module.min.js' : './public/coach.js';
     readFile(new URL(file, import.meta.url)).then(data => {
