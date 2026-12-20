@@ -184,8 +184,148 @@ for(let i=0;i<12;i++){
  shade.rotation.x=-Math.PI/2
 }
 // Each animation is fetched independently. Share the geometry, materials and renderer.
+// Five continuous mobility cycles, in metres. Keep the hand targets attached to the bell.
+const mobilityViews=[[.82,.02,.917],[.93,.09,1.06],[.622,.02,.924],[1.075,.025,1.19],[.78,.19,.95]]
+let mobileRig
+function buildMobility(rest){
+ const root=group(scene),torso=group(root),skull=group(root),load=group(root)
+ const skin=paint(0xcb9573),shirt=paint(0x374552),shorts=paint(0x202a38),trim=paint(0x687988),sole=paint(0xd8d3c9)
+ const active=paint(0xff6527),steady=paint(0xffb348),base=paint(0x171e25)
+ const parts=[],axis=V(0,1,0)
+ function mark(o,region){parts.push([o,o.material,region]);return o}
+ function shape(parent,material,profile,depth,region){
+  const g=new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),20)
+  g.scale(1,1,depth)
+  return mark(mesh(parent,g,material),region)
+ }
+ function span(o,a,b){
+  const v=b.clone().sub(a)
+  o.position.copy(a);o.scale.y=v.length();o.quaternion.setFromUnitVectors(axis,v.normalize())
+ }
+ function joint(a,b,L,M,hint){
+  const v=b.clone().sub(a),d=Math.max(.001,v.length());v.normalize()
+  const m=(d*d+L*L-M*M)/(2*d)
+  return a.clone().addScaledVector(v,m).addScaledVector(hint.addScaledVector(v,-hint.dot(v)).normalize(),Math.sqrt(Math.max(0,L*L-m*m)))
+ }
+ shape(torso,shirt,[[-.055,0],[-.035,.128],[.04,.152],[.17,.135],[.26,.144],[.375,.182],[.438,.19],[.485,.16],[.521,.075],[.525,0]],.68,'trunk')
+ shape(torso,shorts,[[-.10,0],[-.078,.125],[-.035,.169],[.052,.164],[.092,.15],[.093,0]],.75,'hips')
+ shape(torso,base,[[.07,.16],[.09,.155]],.76,'belt')
+ oval(torso,skin,0,.54,0,.062,.099,.063)
+ // Reuse the athlete's own neutral head geometry and facial details.
+ const vertices=new Float32Array(count*3),indices=[]
+ for(let i=0;i<count;i++){
+  const k=mapping[i],j=3*(k&32767)
+  vertices[3*i]=(k>32767?-1:1)*rest.motion[0][j]
+  vertices[3*i+1]=rest.motion[0][j+1]-rest.markers[0][4]
+  vertices[3*i+2]=rest.motion[0][j+2]-rest.markers[0][5]
+ }
+ for(let i=0;i<tris.length;i+=3){
+  const tri=tris.slice(i,i+3)
+  if(tri.every(k=>vertices[k*3+1]>-.123&&Math.abs(vertices[k*3])<.117))indices.push(...tri)
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals()
+ g.setAttribute('color',colors[0]);g.userData.rgb=cpuColors[0]
+ mesh(skull,g,new T.MeshStandardMaterial({vertexColors:true,roughness:.78}))
+ skull.add(hairGroup.clone(),features.clone())
+ oval(load,paint(0xf27625,.28),0,-.122,0,.103,.099,.103)
+ const handle=new T.CatmullRomCurve3([[-.064,-.07,0],[-.084,.016,0],[-.062,.058,0],[.062,.058,0],[.084,.016,0],[.064,-.07,0]].map(a=>V(...a)))
+ mesh(load,new T.TubeGeometry(handle,30,.014,10,false),paint(0xa3a9ad,.6))
+ const limbs=[1,-1].map(s=>{
+  const thigh=shape(root,shorts,[[-.11,0],[0,.091],[.25,.101],[.63,.086],[.69,.085],[.69,0]],1.04,'thigh')
+  const quad=shape(root,skin,[[.56,0],[.6,.081],[.75,.07],[.96,.057],[1,.045],[1,0]],1.09,'thigh')
+  const calf=shape(root,skin,[[0,.05],[.18,.061],[.32,.063],[.53,.051],[.85,.033],[1,.035],[1,0]],1.1,'calf')
+  const upper=shape(root,skin,[[0,.058],[.2,.062],[.46,.056],[.68,.05],[.94,.039],[1,.038]],1.05,'arm')
+  const fore=shape(root,skin,[[0,.036],[.22,.046],[.45,.042],[.86,.028],[1,.026]],1.04,'fore')
+  const shoulder=mark(oval(root,skin,0,0,0,.068,.072,.07),'arm')
+  const elbow=mark(oval(root,skin,0,0,0,.042,.042,.042),'arm')
+  const hand=oval(root,skin,0,0,0,.042,.05,.042)
+  const knee=mark(oval(root,skin,0,0,0,.059,.061,.061),'thigh')
+  const shoe=group(root)
+  oval(shoe,sole,0,-.067,.061,.058,.02,.138)
+  oval(shoe,base,0,-.04,.061,.058,.04,.138)
+  oval(shoe,shirt,0,-.009,.002,.054,.057,.074)
+  for(let j=0;j<3;j++)oval(shoe,trim,0,.013-j*.008,.047+j*.016,.042,.005,.005)
+  return {s,thigh,quad,calf,upper,fore,shoulder,elbow,hand,knee,shoe}
+ })
+ const unit=t=>Math.max(0,Math.min(1,t)),ease=t=>(1-Math.cos(Math.PI*unit(t)))/2
+ function move(id,t){
+  const f=ease(t<.5?2*t:2-2*t),shift=Math.sin(2*Math.PI*t)
+  const one=id===20||id===22
+  let pelvis,lean=0,roll=0,twist=0
+  if(id===19){pelvis=V(0,.201+.302*ease(f/.55),-.344+.334*ease(f/.55));lean=.08*(1-f)}
+  if(id===20){pelvis=V(0,.495-.102*f,-.018);roll=.81*f;twist=.81*f;lean=.29*f}
+  if(id===21){pelvis=V(.025-.172*f,.451-.055*f,0);roll=.42*f;twist=-.18*f}
+  if(id===22){pelvis=V(0,.758-.31*f,-.12+.22*f);lean=.046}
+  if(id===23){pelvis=V(.112*shift,.804-.025*shift*shift,-.12);lean=1.97;roll=-.15*shift;twist=.18*shift}
+  torso.position.copy(pelvis);torso.rotation.set(lean,twist,roll,'ZXY')
+  const local=(x,y,z)=>V(x,y,z).applyQuaternion(torso.quaternion).add(pelvis)
+  skull.position.copy(local(0,.653,.03));skull.quaternion.copy(torso.quaternion)
+  skull.rotateX(id===20?-.49*f:id===23?-.12:.02)
+  if(id===20)skull.rotateZ(-.48*f)
+  const shoulder=local(.181,.445,0)
+  load.quaternion.copy(torso.quaternion)
+  if(one){
+   const hand=shoulder.clone().add(V(id===20?.075*f:.02,.602,.005))
+   load.rotation.set(1.04,-1.42,0,'YXZ')
+   load.position.copy(hand).sub(V(0,.058,0).applyQuaternion(load.quaternion))
+  }else if(id===19){
+   const a=ease((f-.15)/.85)*Math.PI
+   load.position.copy(local(0,.428+.402*Math.sin(a)+.145*(1-Math.cos(a)),.035+.28*Math.cos(a)))
+   load.rotation.set(Math.PI-a,0,0)
+  }else{
+   load.position.copy(local(0,.356,.233));load.rotateX(Math.PI)
+  }
+  let links=[]
+  for(const l of limbs){
+   const s=l.s,h=pelvis.clone().add(V(s*.104,0,0)),sh=local(s*.181,.445,0)
+   let k,a,foot=0,yaw=s*.12
+   if(id===19||((id===20||id===21)&&s<0)){
+    k=V(s*.164,.066,id===19?.03:0);a=V(s*.174,.198,-.395);foot=1.14;yaw=0
+   }else if(id===20){
+    a=V(.183,.088,.445);k=joint(h,a,.445,.433,V(0,1,.9))
+   }else if(id===21){
+    a=V(.603,.088,.224);k=joint(h,a,.447,.43,V(1,1,.48));yaw=1.13
+   }else if(id===22){
+    if(s>0){a=V(.135,.088,.427);k=joint(h,a,.45,.44,V(0,1,1))}
+    else{a=V(-.154,.207,-.519);k=joint(h,a,.45,.44,V(0,-1,1));foot=1.07;yaw=0}
+   }else{
+    a=V(.507*s,.088,0);k=joint(h,a,.455,.449,V(s*.34,0,1))
+   }
+   l.knee.position.copy(k);l.shoe.position.copy(a);l.shoe.rotation.set(foot,yaw,0,'YXZ')
+   span(l.thigh,h,k);span(l.quad,h,k);span(l.calf,k,a)
+   let w,e
+   if(one&&s<0){
+    w=id===20?V(.173-.11*f,.532-.327*f,.45-.176*f):sh.clone().add(V(-.548,.207,.047))
+   }else w=V(one?0:s*.084,one?.058:.002,0).applyQuaternion(load.quaternion).add(load.position)
+   const hint=one&&s>0?V(.38,.1,.7):id===19?V(s*.75,-1+1.82*f,1.05):V(s*.56,-1,-.22).applyQuaternion(torso.quaternion)
+   e=joint(sh,w,.293,.318,hint)
+   span(l.upper,sh,e);span(l.fore,e,w)
+   l.hand.position.copy(w);l.shoulder.position.copy(sh);l.elbow.position.copy(e)
+   links.push([sh,e,w],[h,k,a])
+  }
+  const main=[['arm','trunk'],['trunk','arm'],['thigh','hips'],['thigh','hips'],['thigh','hips']][id-19]
+  for(const [o,m,key] of parts)o.material=mode!==1?m:main.includes(key)?active:(one&&key==='arm'||key==='trunk'||key==='hips')?steady:m
+  return links
+ }
+ return {root,move}
+}
+function mobilityDraw(){
+ const w=host.clientWidth,h=host.clientHeight
+ const lines=mobileRig.move(exercise,cycle)
+ const [y,z,radius]=mobilityViews[exercise-19],r=Math.max(radius,(exercise===22?.88:.845)*h/w)/zoom
+ cam.top=r;cam.bottom=-r;cam.left=-r*w/h;cam.right=-cam.left
+ cam.position.set(4*Math.sin(angle),y+.53,z+4*Math.cos(angle));cam.lookAt(V(0,y,z));cam.updateProjectionMatrix()
+ renderer.render(scene,cam)
+ if(by('scrub'))by('scrub').value=Math.round(cycle*1000)
+ const cues=[['Ustani s peta i podigni teret','Vrati teret pred prsa'],['Otvori grudni koš','Vrati se u poluklek'],['Pomjeri kukove u stranu','Vrati se u sredinu'],['Spusti se u iskorak','Podigni se iz iskoraka'],['Prenesi težinu na jednu stranu','Prenesi težinu na drugu stranu']]
+ const label=mode===1?host.dataset.muscles:mode===2?host.dataset.guide:cues[exercise-19][+(cycle>=.5)]
+ if(by('cue').textContent!==label)by('cue').textContent=label
+ by('trace').innerHTML=mode!==2?'':lines.map(path=>'<polyline fill="none" stroke-dasharray="4 4" points="'+path.map(v=>{const p=v.clone().project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2].join(',')}).join(' ')+'"/>').join('')
+}
+
 const clips=new Map(),clipId=i=>i===7?0:i===10?2:i
 async function loadMotion(i){
+ if(i>=19){const rest=await loadMotion(6);if(!mobileRig){mobileRig=buildMobility(rest);mobileRig.root.visible=false}return null}
  const key=clipId(i)
  if(!key)return null
  if(!clips.has(key))clips.set(key,(async()=>{
@@ -252,12 +392,16 @@ function setAreas(i){
  geo.attributes.zone.needsUpdate=true
 }
 let exercise=0,clip=null,ready=false,mirrorSign=1
-const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72]
+const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72,1.03,-.55,-.26,.97,.48]
 function stageFor(i){
+ if(mobileRig)mobileRig.root.visible=i>=19
+ athlete.visible=head.visible=body.visible=i<19
+ for(const k of sides)k.foot.visible=i<19
+
  chair.visible=i===6;wall.visible=i===14;bench.visible=i===11||i===15
  bench.position.set(i===11?-.36*mirrorSign:0,i===11?.65:.709,i===11?.414:1.28)
  bell.visible=![6,14,15,16,17].includes(i)
- ring.visible=![14,15,16].includes(i)
+ ring.visible=i<19&&![14,15,16].includes(i)
  setAreas(i)
 }
 function animatePose(f){
@@ -341,6 +485,7 @@ function draw(){
  const w=host.clientWidth,h=host.clientHeight
  if(!w||!h)return
  if(canvas.clientWidth!==w||canvas.clientHeight!==h)renderer.setSize(w,h)
+ if(exercise>=19)return mobilityDraw()
  let f=(1-Math.cos(2*Math.PI*cycle))/2
  if([3,12,17,18].includes(exercise))f=cycle
  if(exercise===7||exercise===10)f=Math.min(1,f*1.27)
@@ -373,7 +518,7 @@ function draw(){
 function loop(now){
  if(!host?.isConnected){active=false;return}
  if(renderer.cpu&&now-last<40){requestAnimationFrame(loop);return}
- if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:exercise===18?12000:4500))%1
+ if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:exercise===18?12000:exercise>=19?6000:4500))%1
  last=now;if(host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped)||drag!=null||canvas.clientWidth!==host.clientWidth||canvas.clientHeight!==host.clientHeight)draw();requestAnimationFrame(loop)
 }
 async function mount(){
@@ -390,7 +535,7 @@ async function mount(){
  mirrorSign=node.dataset.flip==='true'?-1:1
  canvas.style.transform=by('trace').style.transform='scaleX('+mirrorSign+')'
  stageFor(exercise)
- if(host.dataset.live!=='study'){speed=1;if(wasStudy){angle=.69;zoom=1;cycle=0;mode=0}}
+ if(host.dataset.live!=='study'){speed=1;if(wasStudy){angle=exercise>=19?profile[exercise]:.69;zoom=1;cycle=0;mode=0}}
  if(host.dataset.live==='study'){stopped=false;speed=1;cycle=0;mode=0;zoom=1;angle=profile[exercise]}
  const container=host.closest('.studio')
  function sync(){
@@ -419,3 +564,10 @@ async function mount(){
  sync();last=0;if(!active){active=true;requestAnimationFrame(loop)}
 }
 window.mountCoach=mount
+
+window.flipMobility=right=>{
+ if(!ready||exercise<19)return
+ mirrorSign=right?-1:1
+ canvas.style.transform=by('trace').style.transform='scaleX('+mirrorSign+')'
+ draw()
+}
