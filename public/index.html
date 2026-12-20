@@ -59,6 +59,16 @@ body:has(#timer) .wide .player time{display:block;font-size:min(27vw,14dvh,160px
  .live3.wide .player .controls{grid-column:2;grid-row:2;align-self:start;gap:clamp(6px,calc(7vw - 50px),28px);margin-top:3dvh}
  body:has(#timer) .wide .player time{font-size:min(12vw,25dvh,180px)}
 }
+.entry .info{padding:4px 0}.entry .previewTile{position:relative;flex:0 0 50px}
+.newDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px #111214;vertical-align:middle}
+.previewTile .newDot{position:absolute;right:-2px;top:-2px}
+.entry.inactive .info{filter:grayscale(1);opacity:.56;cursor:default;transform:none}
+.archiveBtn{height:44px;width:40px;flex-shrink:0;color:#afb4bc;border-radius:10px}
+.entry .archiveBtn svg{width:19px;height:19px}
+.archiveBtn:focus-visible,.archiveBtn:hover{background:#292b30;color:#fff}
+.entry .restoreBtn{font-size:12px;font-weight:700;padding:12px 8px;color:#ffa27e;border:1px solid #654334;border-radius:10px}
+.archiveLabel{font-weight:bold;color:#d2d4d7}
+.archiveNote{display:flex;align-items:center;gap:7px;margin:14px 0 9px}
 </style><main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),app=$('app'),icons=['M3 10L12 3 21 10V21H15V14H9V21H3Z','M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 15L11 18 16 13','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M4 20V14M11 20V9M18 20V4','M9 5L16 12 9 19','M6 4L20 12 6 20Z','M8 5V19M16 5V19','M5 5L15 12 5 19ZM19 5V19','M15 5L8 12 15 19','M5 5L19 19M5 19L19 5','M4 13L10 19 21 5']
@@ -143,14 +153,35 @@ function mobilityPanel(id){
  const [,,,,seconds,both]=mobility[id-19]
  return `<div class="box"><small>Trajanje sa snimka</small><p>Prvo isprobaj pokret bez tereta. Radi samo u ugodnom rasponu.</p><button class="cta" onclick="start('mobility')">Pokreni probu · ${seconds} s${both?' po strani':''}</button></div>`
 }
-const mastery=['Nisam probao','Učim','Usvojeno'],libraryFilters=['Sve','♥ Omiljene','Usvojeno','Učim','Nisam probao',...parts.slice(1),'Kondicija']
+const mastery=['Nisam probao','Učim','Usvojeno'],libraryFilters=['Sve','♥ Omiljene','Usvojeno','Učim','Nisam probao',...parts.slice(1),'Kondicija','Arhivirane']
 let prefs={},swaps={},session=null,notice='',undo=null,personal='Sve'
 try{({prefs={},swaps={}}=JSON.parse(localStorage.kbChoices||'{}'))}catch{}
 function remember(){try{localStorage.kbChoices=JSON.stringify({prefs,swaps})}catch{notice='Preglednik ne može sačuvati promjene.'}}
+// Stable exercise IDs for the latest release. Opening an item clears its dot locally.
+const latestIds=new Set([19,20,21,22,23])
+const archived=i=>prefs[i]?.archived===true
+const isNew=i=>latestIds.has(i)&&!prefs[i]?.seen&&!archived(i)
+function toggleArchive(i){
+ if(page!==2||!ex[i])return
+ prefs[i]={...prefs[i],archived:!archived(i)}
+ undo=null;notice=''
+ remember();render()
+ const button=$('archive-'+i)
+ if(button)button.focus({preventScroll:true})
+}
+function openMove(i){
+ if(archived(i))return
+ if(isNew(i)){prefs[i]={...prefs[i],seen:true};remember()}
+ detail=i;back=page;go(5)
+}
+function archiveControl(i){
+ if(archived(i))return `<button id="archive-${i}" class="restoreBtn" aria-label="Aktiviraj ${ex[i][0]}" onclick="toggleArchive(${i})">Aktiviraj</button>`
+ return `<button id="archive-${i}" class="archiveBtn" title="Arhiviraj" aria-label="Arhiviraj ${ex[i][0]}" onclick="toggleArchive(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="20" height="5" rx="1.5"/><path d="M4 8v11q0 2 2 2h12q2 0 2-2V8M9 12h6"/></svg></button>`
+}
 function skill(i){return prefs[i]?.level||0}
 function fav(i){return !!prefs[i]?.heart}
 function rate(i,n){
- prefs[i]={level:n===-1?skill(i):n,heart:n===-1?!fav(i):fav(i)}
+ prefs[i]={...prefs[i],level:n===-1?skill(i):n,heart:n===-1?!fav(i):fav(i)}
  remember()
  if(page===6)note=$('note').value
  if(page===5){$('personal').innerHTML=ratingPanel(i);return}
@@ -226,6 +257,7 @@ function programUI(){
 const pools=[[0,6,7,18],[1,8,9],[2,10,11],[14,15,16,4],[3,12,13]]
 function optionsFor(k,c){
  return pools[k].filter(i=>{
+  if(archived(i))return false
   if(i===18)return skill(i)===2
   if(i===4)return false
   if(i===9||i===16||i===7)return c[0]!=='Beginner'||skill(i)===2
@@ -235,17 +267,20 @@ function optionsFor(k,c){
 function weight(i){return (fav(i)?3:0)+(skill(i)===2?2:skill(i)===1?1:0)}
 function plan(c,d=selected){
  const strong=strengthDays(daysOfWeek),dow=(d+3)%7,wk=Math.max(0,Math.floor((d-anchor)/7)),lvl=levels.indexOf(c[0])
- if(scheduled(d)&&!strong.includes(dow))return {seq:[17],work:595,rounds:1,total:1,pause:0,light:true,title:'Lagani dan',phase:'Oporavak',extra:0}
+ const unavailable={seq:[],total:0,title:'Nema aktivnih vježbi',blocked:true}
+ if(scheduled(d)&&!strong.includes(dow))return archived(17)?{...unavailable,title:'Hodanje je arhivirano'}:{seq:[17],work:595,rounds:1,total:1,pause:0,light:true,title:'Lagani dan',phase:'Oporavak',extra:0}
  const number=Math.max(0,Math.floor((d-anchor)/7)*strong.length+strong.filter(x=>(x-(anchor+3)%7+7)%7<=(d-anchor)%7).length-1)
  const targets=[...new Set(c[2].flatMap(v=>({'Noge':[0,1],'Donja leđa':[1,4],'Trup':[4],'Leđa':[2],'Ramena':[3],'Prsa':[3]})[v]||[]))]
  if(c[1].includes('Stabilnost')&&!targets.includes(4))targets.push(4)
  const priority=targets.length?targets[number%targets.length]:[0,1,2][number%3]
- const order=[priority,...[0,1,2,3,4].filter(x=>x!==priority)]
+ const allowPress=!archived(4)&&c[2].includes('Ramena')&&c[0]!=='Beginner'&&skill(4)===2&&number%3===2
+ const order=[priority,...[0,1,2,3,4].filter(x=>x!==priority)].filter(k=>optionsFor(k,c).length||(k===3&&allowPress))
+ if(!order.length)return unavailable
  let seq=order.map(k=>{
   let a=optionsFor(k,c)
   // Variations rotate by week; the main pattern remains stable.
-  let start=(wk+Math.floor(number/2))%a.length
-  if(k===3&&c[2].includes('Ramena')&&c[0]!=='Beginner'&&skill(4)===2&&number%3===2)a.push(4)
+  let start=(wk+Math.floor(number/2))%(a.length||1)
+  if(k===3&&allowPress)a.push(4)
   a=a.slice(start%a.length).concat(a.slice(0,start%a.length))
   return a.sort((i,j)=>weight(j)-weight(i))[0]
  })
@@ -259,19 +294,20 @@ function plan(c,d=selected){
   const alternatives=optionsFor(k,c).filter(i=>!seq.includes(i))
   if(alternatives.length>=2){seq.push(alternatives.sort((i,j)=>weight(j)-weight(i))[0]);order.push(k)}
  }
- if(swaps[d]?.length===seq.length&&swaps[d].every((i,j)=>(optionsFor(order[j],c).includes(i)||i===4&&order[j]===3&&skill(4)===2&&c[0]!==levels[0])))seq=swaps[d].slice()
+ if(swaps[d]?.length===seq.length&&swaps[d].every((i,j)=>(optionsFor(order[j],c).includes(i)||i===4&&!archived(4)&&order[j]===3&&skill(4)===2&&c[0]!==levels[0])))seq=swaps[d].slice()
  const target=[30,40,45][lvl],rest=[45,40,30][lvl]
- const rounds=Math.max(1,Math.round(main/(seq.length*(target+rest))))
+ const reduced=seq.length<5
+ const rounds=Math.max(1,Math.round(main/(Math.max(5,seq.length)*(target+rest))))
  const total=rounds*seq.length,changes=seq.filter(i=>[3,4,11,13].includes(i)).length*rounds
  const available=main-10-changes*8
  const work=Math.min(tired?15:easy?20:target,Math.floor((available-16*(total-1))/total))
- const gaps=available-work*total,pause=Math.floor(gaps/(total-1)),remainder=gaps%(total-1)
- return {seq,work,pause,rounds,total,extra,warm,cool,remainder,phase:tired?'Nakon težeg treninga':easy?'Lakša sedmica':starter?'Učenje tehnike':wk%4===2?'Napredak':'Osnova',title:['Noge','Kukovi','Leđa',c[2].includes('Ramena')?'Ramena':'Prsa','Trup'][priority]}
+ const gaps=available-work*total,pause=reduced?rest:Math.floor(gaps/(total-1)),remainder=reduced?0:gaps%(total-1)
+ return {seq,work,pause,rounds,total,extra:archived(17)?0:extra,warm:archived(17)?0:warm,cool:archived(17)?60:cool,remainder,reduced,phase:tired?'Nakon težeg treninga':easy?'Lakša sedmica':starter?'Učenje tehnike':wk%4===2?'Napredak':'Osnova',title:['Noge','Kukovi','Leđa',c[2].includes('Ramena')?'Ramena':'Prsa','Trup'][order[0]]}
 }
 function duration(p){return fmt(queueFor(p).reduce((s,q)=>s+q.seconds,0))}
 function changeSet(pos=-1){
  let p=plan(cfg),next=p.seq.slice()
- if(p.light||logged(selected))return
+ if(p.blocked||p.light||logged(selected))return
  undo={day:selected,seq:p.seq.slice()}
  for(let j=0;j<next.length;j++){
   if(pos!==-1&&j!==pos)continue
@@ -285,12 +321,16 @@ function changeSet(pos=-1){
 }
 function undoChange(){if(undo?.day!==selected)return;swaps[selected]=undo.seq;undo=null;notice='';remember();render()}
 function row(i,pos){
- const e=ex[i],swap=page===0&&i!==17
- return '<div class="row entry"><button class=info onclick="detail='+i+';back=page;go(5)">'+figure(i)+'<div><b>'+e[0]+(i===0?' <em>3D</em>':'')+'</b><span>'+e[3]+' · '+mastery[skill(i)]+'</span>'+(page===2?'<span>'+e[2]+'</span>':'')+'</div></button>'+heart(i)+(swap?'<button class=replace aria-label="Zamijeni '+e[0]+'" onclick="changeSet('+pos+')">⇄</button>':'')+'</div>'
+ const e=ex[i],off=archived(i),swap=page===0&&i!==17
+ const dot=isNew(i)?'<i class="newDot" role="img" aria-label="Nova vježba"></i>':''
+ const meta=off?'<span class="archiveLabel">Arhivirana</span>':'<span>'+e[3]+' · '+mastery[skill(i)]+'</span>'
+ return `<div class="row entry${off?' inactive':''}"><button class="info" ${off?'disabled':'onclick="openMove('+i+')"'}><span class="previewTile">${figure(i)}${dot}</span><div><b>${e[0]}${i===0?' <em>3D</em>':''}</b>${meta}${page===2&&!off?'<span>'+e[2]+'</span>':''}</div></button>${off?'':heart(i)}${page===2?archiveControl(i):''}${swap?'<button class="replace" aria-label="Zamijeni '+e[0]+'" onclick="changeSet('+pos+')">⇄</button>':''}</div>`
 }
 function library(){
- let ids=ex.map((_,i)=>i).filter(i=>filter==='Sve'||filter===libraryFilters[1]&&fav(i)||mastery[skill(i)]===filter||ex[i][1]===filter)
- return '<small class=on>'+ex.filter((_,i)=>fav(i)).length+' omiljenih · '+ex.filter((_,i)=>skill(i)===2).length+' usvojenih</small><h1>Biblioteka</h1>'+opts(libraryFilters,filter,'pick')+'<p>Dodirni vježbu za prikaz i ocjenu tehnike.</p>'+(ids.map(i=>row(i)).join('')||'<div class=box>Još nema vježbi u ovoj grupi.</div>')
+ const ids=ex.map((_,i)=>i).filter(i=>filter==='Sve'||(filter==='Arhivirane'?archived(i):!archived(i)&&(filter===libraryFilters[1]&&fav(i)||mastery[skill(i)]===filter||ex[i][1]===filter)))
+ const live=ex.map((_,i)=>i).filter(i=>!archived(i))
+ const hint=ids.some(isNew)?'<p class="archiveNote"><i class="newDot"></i> Nova vježba · oznaka nestaje kad je otvoriš.</p>':''
+ return '<small class=on>'+live.filter(fav).length+' omiljenih · '+live.filter(i=>skill(i)===2).length+' usvojenih</small><h1>Biblioteka</h1>'+opts(libraryFilters,filter,'pick')+hint+(notice==='Preglednik ne može sačuvati promjene.'?'<p role="alert">'+notice+'</p>':'')+(ids.map(i=>row(i)).join('')||'<div class=box>Još nema vježbi u ovoj grupi.</div>')
 }
 
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
@@ -409,7 +449,8 @@ async function mountStudio(){
 function render(){
 let html='<header><strong><i></i>KettleBell training</strong><span class=badge>KB / TRAIN</span></header>',nav='<nav>'+['Danas','Plan','Vježbe','Dnevnik'].map((s,i)=>'<button class="'+(page==i?'on':'')+'" onclick="go('+i+')">'+ic(i)+s+'</button>').join('')+'</nav>';
 if(page==0){
- const demo='<button class=quick onclick="start(\'demo\')">'+ic(5)+'Demo · '+ex.length+' simulacije · '+duration(demoSession())+'</button>'
+ const n=demoSession().total
+ const demo=!n?'':'<button class=quick onclick="start(\'demo\')">'+ic(5)+'Demo · '+n+' '+(n%10===1&&n!==11?'simulacija':n%10>=2&&n%10<=4&&(n<12||n>14)?'simulacije':'simulacija')+' · '+duration(demoSession())+'</button>'
  html+=calendar().replace('<section class=sub>',demo+'<section class=sub>')
  if(!html.includes('class=quick'))html+=demo
 }
@@ -432,10 +473,11 @@ if(page===6&&session)html=html.replace('<textarea','<label>Moje vježbe · po ž
 app.innerHTML=html+nav;syncScreen();if(page===4&&current().kind==='stretch')stepLoaded();else mountStudio();if(page==6)$('note').value=note
 }
 function mainCard(p,now){
+ if(p.blocked)return `<div class="box"><h2>${p.title}</h2><p>Aktiviraj ${p.light||p.title==='Hodanje je arhivirano'?'hodanje':'vježbu iz plana'} za ovaj trening.</p><button class="cta" onclick="filter='Arhivirane';go(2)">Arhivirane vježbe</button></div>`
  const {seq,work,pause,rounds,light,extra}=p
  const swap=light?'':'<button class="chip mix" onclick="changeSet()">⇄ &nbsp; Promiješaj vježbe</button>'
  return '<div class=hero><small>Sedmica '+(1+Math.floor((selected-anchor)/7))+' / '+cfg[4]+' · '+cfg[0]+'</small><h1>'+p.title+'</h1><b>'+p.phase+'</b><p>'+duration(p)+' min · '+(light?'Hodanje':seq.length+' vježbi · '+rounds+' '+(rounds===1?'krug':rounds<5?'kruga':'krugova'))+'</p>'+(selected===now?'<button class=cta onclick="start()">'+ic(5)+'Pokreni trening</button>':'<button class=cta onclick="start(\'practice\')">'+ic(5)+'Probaj bez upisa</button>'+(selected>now&&!logged(now)?'<button class=quick onclick="start(\'early\')">Odradi danas umjesto '+dateLabel(selected)+'</button>':''))+'</div>'+
- (light?'':'<p class=prepare>'+breakdown(cfg)+'</p>')+
+ (light?'':'<p class=prepare>'+(p.reduced||archived(17)?'Trajanje je prilagođeno aktivnim vježbama.':breakdown(cfg))+'</p>')+
  '<section class=sub><h2>U treningu</h2>'+swap+'</section>'+
  (light?'':'<p>'+work+' s rada · '+pause+(p.remainder?'–'+(pause+1):'')+' s odmora · '+labelOf(cfg[1])+'</p>')+
  (undo?.day===selected?'<section class=feedback><span>'+notice+'</span><button onclick="undoChange()">Vrati</button></section>':'')+
@@ -444,7 +486,10 @@ function mainCard(p,now){
 const allMoves=ex.map((_,i)=>i)
 let queue=[],step=0,ms=0,readyStep=false,focused=false,token=0,audioCtx,lock=null,beeps=true,confirmExit=false,pausedByTab=false
 const current=()=>queue[step]
-const demoSession=()=>({seq:allMoves,work:6,pause:3,extra:0,rounds:1,total:allMoves.length,title:'Pregled svih simulacija',demo:true})
+function demoSession(){
+ const seq=allMoves.filter(i=>!archived(i))
+ return {seq,work:6,pause:3,extra:0,rounds:1,total:seq.length,title:'Pregled aktivnih simulacija',demo:true}
+}
 function nextDate(from){
  for(let d=Math.max(from,anchor);d<anchor+cfg[4]*7;d++)if(scheduled(d)&&!logged(d))return d
  return null
@@ -454,6 +499,7 @@ function restChoice(){
  return '<div class="hero"><small>'+dateLabel(selected)+'</small><h1>'+(selected<anchor?'Prije plana':selected>=anchor+7*cfg[4]?'Kraj plana':'Odmor')+'</h1>'+(d?'<p>Sljedeći termin · '+dateLabel(d)+' · '+plan(cfg,d).title+'</p><button class=cta onclick="choose('+d+')">Pogledaj sljedeći trening '+ic(4)+'</button>':'<button class=cta onclick="go(1)">Uredi plan</button>')+'</div>'
 }
 function queueFor(p){
+ if(!p.seq.length||p.seq.some(archived))return []
  const list=[],add=(kind,id,seconds,round=0,number=0,side='')=>list.push({kind,id,seconds,round,number,side})
  if(p.warm)add('warm',17,p.warm)
  add('ready',p.seq[0],p.demo?3:p.light?5:10)
@@ -468,8 +514,8 @@ function queueFor(p){
  }
  if(p.extra)add('cardio',17,p.extra)
  if(p.cool){
-  add('cool',17,p.cool-60)
-  for(const side of ['Lijeva','Desna'])add('stretch',17,30,0,0,side)
+  if(p.cool>60)add('cool',17,p.cool-60)
+  for(const side of ['Lijeva','Desna'])add('stretch',archived(17)?p.seq[0]:17,30,0,0,side)
  }
  return list
 }
@@ -525,6 +571,7 @@ function start(kind='normal'){
  initSound();pausedByTab=false;confirmExit=false
  const item=mobility[detail-19]
  const p=kind==='mobility'?{seq:[detail],work:item[4]*(item[5]?2:1),pause:0,extra:0,rounds:1,total:1,title:ex[detail][0],single:true}:kind==='halo'?{seq:[18],work:36,pause:0,extra:0,rounds:1,total:1,title:ex[18][0]}:kind==='demo'?demoSession():plan(cfg,selected)
+ if(!p.seq.length||p.seq.some(archived))return
  session={...p,original:p.seq.slice(),early:kind==='early',practice:kind==='mobility'||kind==='practice'||kind==='halo'||!!p.demo}
  queue=queueFor(p);step=0;skipped=false;completed=false;sessionDay=selected;page=4;scrollTo(0,0);keepAwake();enterStep()
 }
@@ -623,5 +670,5 @@ function onHide(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();else if(page===4&&run)keepAwake()})
 window.addEventListener('pagehide',onHide)
 
-go(0);if(location.hash==='#vjezbe')go(2);if(location.hash==='#goblet'){back=2;go(5)}
+go(0);if(location.hash==='#vjezbe')go(2);if(location.hash==='#goblet'){go(2);openMove(0)}
 </script></html>
