@@ -83,7 +83,12 @@ function variation(n,t,cl){
    [[92,68],[100,137],[99,87,117,55,120,25,117,55,99,87,137,123],[42,181,89,181,100,137,148,134,149,181],[121,28]],
    [[80,57],[91,128],[83,79,55,101,86,93,114,96,83,79],[28,183,73,183,91,128,154,139,170,183],[88,91]],
    [[95,71],[95,132],[21,69,95,92,125,84,125,22],[36,182,58,163,95,132,146,127,150,183],[127,25]],
-   [[151,119],[92,78],[137,107,108,142,131,131],[29,183,60,124,92,78,129,125,162,183],[128,137]]
+   [[151,119],[92,78],[137,107,108,142,131,131],[29,183,60,124,92,78,129,125,162,183],[128,137]],
+   [[99,69],[83,139],[99,90,133,90,166,90],[50,184,54,132,83,139,126,136,134,184],[166,104]],
+   [[96,64],[96,137],[95,85,84,51,105,24,128,52,109,84],[54,184,63,150,96,137,130,151,138,184],[106,23]],
+   [[99,49],[96,132],[90,75,44,66,77,81,110,77,136,114],[54,184,64,150,96,132,130,151,138,184],[77,94]],
+   [[93,48],[88,130],[94,72,130,73,160,74,123,82,94,77],[54,184,60,150,88,130,124,151,138,184],[174,74]],
+   [[100,46],[96,130],[97,70,71,104,97,81,123,104,104,71],[54,184,64,150,96,130,130,151,138,184],[98,86]]
   ][n-19]
   return '<svg class="'+cl+'" viewBox="0 0 200 206">'+line(legs,14,gray)+line([...hip,head[0],head[1]+19],26,front)+line([...head,head[0]+1,head[1]+1],24,front)+line(arms,11,gray)+'<circle cx="'+load[0]+'" cy="'+load[1]+'" r="14" fill="'+orange+'"/></svg>'
  }
@@ -146,19 +151,24 @@ const mobility=[
  ['T-Spine Rotational Windmills','Trup','Gornja leđa, ramena i bočni trbušni mišići','Rotacija u polukleku',45,true,'Iz polukleka drži ruku uspravno, a drugu spusti uz prednju nogu. Okreni grudni koš prema podignutoj ruci i vrati se.'],
  ['Side Adductor Leans','Noge','Aduktori, gluteusi i trup','Bočni nagib u polukleku',40,true,'Iz polukleka otvori jednu nogu u stranu. Drži teret uz prsa, pomjeri kukove prema klečećoj nozi i vrati se.'],
  ['Overhead Lunge Knees Over Toes','Noge','Kvadricepsi, gluteusi, ramena i trup','Iskorak s teretom iznad glave',45,true,'U raskoračnom stavu drži ruku iznad glave. Savij prednje koljeno u smjeru prstiju, zadrži petu na podu pa se podigni.'],
- ['Side to Side Straddle Shifts','Noge','Aduktori, zadnja loža, gluteusi i trup','Bočni prijenos težine u pretklonu',60,false,'U širokom stavu drži teret uz prsa. Iz pretklona u kukovima polako prenosi težinu s jedne noge na drugu.']
+ ['Side to Side Straddle Shifts','Noge','Aduktori, zadnja loža, gluteusi i trup','Bočni prijenos težine u pretklonu',60,false,'U širokom stavu drži teret uz prsa. Iz pretklona u kukovima polako prenosi težinu s jedne noge na drugu.'],
+ ['Squat to Front Raise','Noge','Kvadricepsi, gluteusi, ramena i trup','Čučanj s predručenjem',30,false,'Pri spuštanju u čučanj podigni kettlebell ispred sebe do visine ramena. Dok ustaješ, vrati ga ispred kukova.'],
+ ['Kettlebell Thruster','Cijelo tijelo','Kvadricepsi, gluteusi, ramena i triceps','Čučanj s potiskom',30,false,'Drži kettlebell uz prsa. Iz čučnja se podigni i nastavi pokret potiskom iznad glave. Vrati teret na prsa.'],
+ ['Alternating High Pull','Leđa','Gluteusi, zadnja loža, gornja leđa i ramena','Naizmjenično visoko povlačenje s poda',30,false,'Između stopala prihvati ručku jednom rukom. Opruži kukove i povuci teret uz tijelo vodeći laktom. Odloži teret pa promijeni ruku.'],
+ ['Hand-to-Hand Swing','Noge','Gluteusi, zadnja loža, podlaktice i trup','Zamah s promjenom ruke',30,false,'Zamah ide iz kukova. U vrhu zamaha druga ruka preuzima ručku. Pusti da se teret vrati između nogu.'],
+ ['Two-Hand Clean to Curl','Cijelo tijelo','Gluteusi, kvadricepsi, biceps i trup','Nabačaj i biceps pregib',30,false,'Nabaci teret s poda do prsa objema rukama. Spusti ga ispred kukova, pa ga pregibom laktova podigni do prsa. Vrati ga na pod.']
 ]
 for(const item of mobility){ex.push(item.slice(0,4));guides.push(item[6])}
 function mobilityPanel(id){
  const [,,,,seconds,both]=mobility[id-19]
- return `<div class="box"><small>Trajanje sa snimka</small><p>Prvo isprobaj pokret bez tereta. Radi samo u ugodnom rasponu.</p><button class="cta" onclick="start('mobility')">Pokreni probu · ${seconds} s${both?' po strani':''}</button></div>`
+ return `<div class="box"><small>${id>=24?"Trajanje probe":"Trajanje sa snimka"}</small><p>Prvo isprobaj pokret bez tereta. Radi samo u ugodnom rasponu.</p><button class="cta" onclick="start('mobility')">Pokreni probu · ${seconds} s${both?' po strani':''}</button></div>`
 }
 const mastery=['Nisam probao','Učim','Usvojeno'],libraryFilters=['Sve','♥ Omiljene','Usvojeno','Učim','Nisam probao',...parts.slice(1),'Kondicija','Arhivirane']
 let prefs={},swaps={},session=null,notice='',undo=null,personal='Sve'
 try{({prefs={},swaps={}}=JSON.parse(localStorage.kbChoices||'{}'))}catch{}
 function remember(){try{localStorage.kbChoices=JSON.stringify({prefs,swaps})}catch{notice='Preglednik ne može sačuvati promjene.'}}
 // Stable exercise IDs for the latest release. Opening an item clears its dot locally.
-const latestIds=new Set([19,20,21,22,23])
+const latestIds=new Set([24,25,26,27,28])
 const archived=i=>prefs[i]?.archived===true
 const isNew=i=>latestIds.has(i)&&!prefs[i]?.seen&&!archived(i)
 function toggleArchive(i){

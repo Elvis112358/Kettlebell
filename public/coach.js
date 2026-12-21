@@ -185,7 +185,7 @@ for(let i=0;i<12;i++){
 }
 // Each animation is fetched independently. Share the geometry, materials and renderer.
 // Five continuous mobility cycles, in metres. Keep the hand targets attached to the bell.
-const mobilityViews=[[.82,.02,.917],[.93,.09,1.06],[.622,.02,.924],[1.075,.025,1.19],[.78,.19,.95]]
+const mobilityViews=[[.82,.02,.917],[.93,.09,1.06],[.622,.02,.924],[1.075,.025,1.19],[.78,.19,.95],[.85,.18,1],[1.07,.04,1.2],[.85,.05,1],[.85,.13,1],[.85,.05,1]]
 let mobileRig
 function buildMobility(rest){
  const root=group(scene),torso=group(root),skull=group(root),load=group(root)
@@ -257,6 +257,17 @@ function buildMobility(rest){
   if(id===21){pelvis=V(.025-.172*f,.451-.055*f,0);roll=.42*f;twist=-.18*f}
   if(id===22){pelvis=V(0,.758-.31*f,-.12+.22*f);lean=.046}
   if(id===23){pelvis=V(.112*shift,.804-.025*shift*shift,-.12);lean=1.97;roll=-.15*shift;twist=.18*shift}
+  // Dynamic lifts. A half cycle switches hands for pulls and swings.
+  const phase=t*2%1, side=t<.5?1:-1, arc=Math.sin(Math.PI*phase)**2
+  const pulse=(start,peak,end)=>t<peak?ease((t-start)/(peak-start)):1-ease((t-peak)/(end-peak))
+  const squat=id===24?f:id===25?pulse(0,.31,.63):0
+  const press=pulse(.51,.75,1), pull=ease((arc-.04)/.88)
+  const hinge=id===26?1-pull:id===27?arc:id===28?1-ease(t/.27)+ease((t-.73)/.27):0
+  if(id>=24){
+   const swing=id===27
+   pelvis=V(0,.953-.43*squat-(swing?.19:.42)*hinge,-.035-.206*squat-(swing?.27:.175)*hinge)
+   lean=.35*squat+(swing?1.02:.92)*hinge
+  }
   torso.position.copy(pelvis);torso.rotation.set(lean,twist,roll,'ZXY')
   const local=(x,y,z)=>V(x,y,z).applyQuaternion(torso.quaternion).add(pelvis)
   skull.position.copy(local(0,.653,.03));skull.quaternion.copy(torso.quaternion)
@@ -264,7 +275,26 @@ function buildMobility(rest){
   if(id===20)skull.rotateZ(-.48*f)
   const shoulder=local(.181,.445,0)
   load.quaternion.copy(torso.quaternion)
-  if(one){
+  if(id>=24){
+   const center=local(0,.445,0)
+   load.rotation.set(0,0,0)
+   if(id===24){
+    const a=1.57*f
+    load.position.copy(center).add(V(0,-.586*Math.cos(a),.586*Math.sin(a)+.11*(1-f)))
+   }else if(id===25){
+    load.rotation.x=Math.PI
+    load.position.copy(center).add(V(0,-.085+.658*press,.265-.21*press+.112*Math.sin(Math.PI*press)))
+   }else if(id===26){
+    load.position.set(side*.18*pull,.227+1.148*pull,.19+.09*pull)
+   }else if(id===27){
+    const a=1.52-2.02*arc
+    load.rotation.x=-a
+    load.position.copy(center).add(V(side*.065*Math.sin(2*Math.PI*phase),-.584*Math.cos(a),.584*Math.sin(a)))
+   }else{
+    const curl=pulse(.28,.50,.72)
+    load.position.set(0,.225+.998*(1-hinge)-.395*curl,.21+.101*(1-hinge)+.146*Math.sin(Math.PI*curl)-.026*curl)
+   }
+  }else if(one){
    const hand=shoulder.clone().add(V(id===20?.075*f:.02,.602,.005))
    load.rotation.set(1.04,-1.42,0,'YXZ')
    load.position.copy(hand).sub(V(0,.058,0).applyQuaternion(load.quaternion))
@@ -279,7 +309,8 @@ function buildMobility(rest){
   for(const l of limbs){
    const s=l.s,h=pelvis.clone().add(V(s*.104,0,0)),sh=local(s*.181,.445,0)
    let k,a,foot=0,yaw=s*.12
-   if(id===19||((id===20||id===21)&&s<0)){
+   if(id>=24){a=V(s*.22,.088,0);k=joint(h,a,.455,.449,V(s*.26,0,1));yaw=s*.24}
+   else if(id===19||((id===20||id===21)&&s<0)){
     k=V(s*.164,.066,id===19?.03:0);a=V(s*.174,.198,-.395);foot=1.14;yaw=0
    }else if(id===20){
     a=V(.183,.088,.445);k=joint(h,a,.445,.433,V(0,1,.9))
@@ -294,16 +325,25 @@ function buildMobility(rest){
    l.knee.position.copy(k);l.shoe.position.copy(a);l.shoe.rotation.set(foot,yaw,0,'YXZ')
    span(l.thigh,h,k);span(l.quad,h,k);span(l.calf,k,a)
    let w,e
-   if(one&&s<0){
+   if(id===26||id===27){
+    const swing=id===27
+    const reach=s===side?1:ease(1-(swing?arc:pull)*5)
+    const free=sh.clone().add(V(s*.166,-.44+.20*hinge,swing?.28-.76*hinge:.30-.65*hinge))
+    w=free.lerp(load.position.clone().add(V(s*.037,.057,0).applyQuaternion(load.quaternion)),reach)
+   }else if(id===28){
+    w=load.position.clone().add(V(s*(.083-.043*hinge),.01+.047*hinge,0))
+   }else if(id===24||id===25){
+    w=load.position.clone().add(V(s*.088,id===25?.114:.005,0))
+   }else if(one&&s<0){
     w=id===20?V(.173-.11*f,.532-.327*f,.45-.176*f):sh.clone().add(V(-.548,.207,.047))
    }else w=V(one?0:s*.084,one?.058:.002,0).applyQuaternion(load.quaternion).add(load.position)
-   const hint=one&&s>0?V(.38,.1,.7):id===19?V(s*.75,-1+1.82*f,1.05):V(s*.56,-1,-.22).applyQuaternion(torso.quaternion)
+   const hint=id===27?V(s*.35,-.8,-.45):id===26?V(s*.57,-1+(s===side?2*pull:0),-.45+.49*pull):id===25?V(s*.48,-1,.12):id===28?V(s*.4,-1,-.46):one&&s>0?V(.38,.1,.7):id===19?V(s*.75,-1+1.82*f,1.05):V(s*.56,-1,-.22).applyQuaternion(torso.quaternion)
    e=joint(sh,w,.293,.318,hint)
    span(l.upper,sh,e);span(l.fore,e,w)
    l.hand.position.copy(w);l.shoulder.position.copy(sh);l.elbow.position.copy(e)
    links.push([sh,e,w],[h,k,a])
   }
-  const main=[['arm','trunk'],['trunk','arm'],['thigh','hips'],['thigh','hips'],['thigh','hips']][id-19]
+  const main=[['arm','trunk'],['trunk','arm'],['thigh','hips'],['thigh','hips'],['thigh','hips'],['thigh','hips','arm'],['thigh','hips','arm'],['arm','hips','trunk'],['hips','thigh'],['arm','hips','thigh']][id-19]
   for(const [o,m,key] of parts)o.material=mode!==1?m:main.includes(key)?active:(one&&key==='arm'||key==='trunk'||key==='hips')?steady:m
   return links
  }
@@ -318,7 +358,8 @@ function mobilityDraw(){
  renderer.render(scene,cam)
  if(by('scrub'))by('scrub').value=Math.round(cycle*1000)
  const cues=[['Ustani s peta i podigni teret','Vrati teret pred prsa'],['Otvori grudni koš','Vrati se u poluklek'],['Pomjeri kukove u stranu','Vrati se u sredinu'],['Spusti se u iskorak','Podigni se iz iskoraka'],['Prenesi težinu na jednu stranu','Prenesi težinu na drugu stranu']]
- const label=mode===1?host.dataset.muscles:mode===2?host.dataset.guide:cues[exercise-19][+(cycle>=.5)]
+ const dynamic=['Čučanj i predručenje|Ustani i spusti teret', 'Čučanj|Ustani|Potisak iznad glave|Vrati na prsa','Povuci desnom|Odloži i promijeni ruku|Povuci lijevom|Odloži i promijeni ruku','Zamah unazad|Preuzmi lijevom|Zamah unazad|Preuzmi desnom','Nabačaj do prsa|Spusti do kukova|Biceps pregib|Spusti na pod'][exercise-24]?.split('|')
+ const label=mode===1?host.dataset.muscles:mode===2?host.dataset.guide:dynamic?dynamic[Math.floor(cycle*dynamic.length)%dynamic.length]:cues[exercise-19][+(cycle>=.5)]
  if(by('cue').textContent!==label)by('cue').textContent=label
  by('trace').innerHTML=mode!==2?'':lines.map(path=>'<polyline fill="none" stroke-dasharray="4 4" points="'+path.map(v=>{const p=v.clone().project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2].join(',')}).join(' ')+'"/>').join('')
 }
@@ -392,7 +433,7 @@ function setAreas(i){
  geo.attributes.zone.needsUpdate=true
 }
 let exercise=0,clip=null,ready=false,mirrorSign=1
-const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72,1.03,-.55,-.26,.97,.48]
+const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72,1.03,-.55,-.26,.97,.48,1.05,.74,.47,.92,.73]
 function stageFor(i){
  if(mobileRig)mobileRig.root.visible=i>=19
  athlete.visible=head.visible=body.visible=i<19
@@ -518,7 +559,7 @@ function draw(){
 function loop(now){
  if(!host?.isConnected){active=false;return}
  if(renderer.cpu&&now-last<40){requestAnimationFrame(loop);return}
- if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:exercise===18?12000:exercise>=19?6000:4500))%1
+ if((host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped))&&last)cycle=(cycle+Math.min(80,now-last)*speed/([3,12,17].includes(exercise)?1900:exercise===5?2300:exercise===18?12000:exercise>=24?[3300,4200,5800,4000,5000][exercise-24]:exercise>=19?6000:4500))%1
  last=now;if(host.dataset.live==='yes'||(host.dataset.live==='study'&&!stopped)||drag!=null||canvas.clientWidth!==host.clientWidth||canvas.clientHeight!==host.clientHeight)draw();requestAnimationFrame(loop)
 }
 async function mount(){
