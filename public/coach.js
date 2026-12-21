@@ -258,20 +258,24 @@ function buildMobility(rest){
   if(id===22){pelvis=V(0,.758-.31*f,-.12+.22*f);lean=.046}
   if(id===23){pelvis=V(.112*shift,.804-.025*shift*shift,-.12);lean=1.97;roll=-.15*shift;twist=.18*shift}
   // Dynamic lifts. A half cycle switches hands for pulls and swings.
-  const phase=t*2%1, side=t<.5?1:-1, arc=Math.sin(Math.PI*phase)**2
+  const phase=t*2%1, side=t<.5?-1:1, arc=Math.sin(Math.PI*phase)**2
   const pulse=(start,peak,end)=>t<peak?ease((t-start)/(peak-start)):1-ease((t-peak)/(end-peak))
   const squat=id===24?f:id===25?pulse(0,.31,.63):0
-  const press=pulse(.51,.75,1), pull=ease((arc-.04)/.88)
-  const hinge=id===26?1-pull:id===27?arc:id===28?1-ease(t/.27)+ease((t-.73)/.27):0
+  const press=pulse(.51,.75,1), pull=ease((Math.min(phase,1-phase)-.065)/.42)
+  const hinge=id===26?1-pull:id===27?Math.pow(Math.sin(Math.PI*unit((phase-.14)/.67)),2):id===28?1-ease(t/.27)+ease((t-.73)/.27):0
   if(id>=24){
    const swing=id===27
    pelvis=V(0,.953-.43*squat-(swing?.19:.42)*hinge,-.035-.206*squat-(swing?.27:.175)*hinge)
    lean=.35*squat+(swing?1.02:.92)*hinge
   }
+  // Let the hips lead the bell and the unloaded shoulder counterbalance it.
+  if(id===27)twist=side*.22*arc
+  if(id===26)twist=side*.14*(1-pull)*Math.sin(Math.PI*phase)
   torso.position.copy(pelvis);torso.rotation.set(lean,twist,roll,'ZXY')
   const local=(x,y,z)=>V(x,y,z).applyQuaternion(torso.quaternion).add(pelvis)
   skull.position.copy(local(0,.653,.03));skull.quaternion.copy(torso.quaternion)
   skull.rotateX(id===20?-.49*f:id===23?-.12:.02)
+  if(id>=26)skull.rotateX(-.32*hinge)
   if(id===20)skull.rotateZ(-.48*f)
   const shoulder=local(.181,.445,0)
   load.quaternion.copy(torso.quaternion)
@@ -285,14 +289,22 @@ function buildMobility(rest){
     load.rotation.x=Math.PI
     load.position.copy(center).add(V(0,-.085+.658*press,.265-.21*press+.112*Math.sin(Math.PI*press)))
    }else if(id===26){
-    load.position.set(side*.18*pull,.227+1.148*pull,.19+.09*pull)
+    const finish=ease((pull-.47)/.53)
+    load.rotation.x=-.35*finish
+    load.position.set(side*(.10*pull+.112*finish),.225+1.155*pull,.21+.105*pull+.07*Math.sin(Math.PI*pull))
    }else if(id===27){
-    const a=1.52-2.02*arc
-    load.rotation.x=-a
-    load.position.copy(center).add(V(side*.065*Math.sin(2*Math.PI*phase),-.584*Math.cos(a),.584*Math.sin(a)))
+    const a=1.63-2.12*arc
+    load.rotation.x=-a-.16*Math.sin(2*Math.PI*phase)
+    // Anchor the grip on the moving shoulder, with a small bend on the return.
+    const x=side*.065*arc, reach=.604-.016*arc
+    const radius=Math.sqrt(reach*reach-(.145-.065*arc)**2)
+    load.position.copy(center).add(V(x,-radius*Math.cos(a),radius*Math.sin(a)))
+    load.position.sub(V(0,.057,0).applyQuaternion(load.quaternion))
    }else{
-    const curl=pulse(.28,.50,.72)
-    load.position.set(0,.225+.998*(1-hinge)-.395*curl,.21+.101*(1-hinge)+.146*Math.sin(Math.PI*curl)-.026*curl)
+    // Catch by the horns, then pivot the forearms through the curl.
+    const curl=pulse(.29,.50,.71)
+    load.rotation.x=-.23*(1-hinge)*(1-curl)
+    load.position.set(0,.225+1.198*(1-hinge)-.59*curl,.21+.10*(1-hinge)+.183*Math.sin(Math.PI*curl)-.06*curl+.068*Math.sin(Math.PI*hinge))
    }
   }else if(one){
    const hand=shoulder.clone().add(V(id===20?.075*f:.02,.602,.005))
@@ -327,17 +339,21 @@ function buildMobility(rest){
    let w,e
    if(id===26||id===27){
     const swing=id===27
-    const reach=s===side?1:ease(1-(swing?arc:pull)*5)
-    const free=sh.clone().add(V(s*.166,-.44+.20*hinge,swing?.28-.76*hinge:.30-.65*hinge))
-    w=free.lerp(load.position.clone().add(V(s*.037,.057,0).applyQuaternion(load.quaternion)),reach)
+    const reach=s===side?1:swing?ease(1-arc*2.15):ease(1-pull*4)
+    const free=swing
+     ?sh.clone().add(V(s*(.17+.13*Math.sin(Math.PI*arc)),-.29+.24*arc,.39-.96*arc))
+     :sh.clone().add(V(s*(.18-.28*pull),-.28+.255*pull,-.24+.52*pull))
+    const grip=V(s*.036,.057,0).applyQuaternion(load.quaternion).add(load.position)
+    w=free.lerp(grip,reach)
    }else if(id===28){
-    w=load.position.clone().add(V(s*(.083-.043*hinge),.01+.047*hinge,0))
+    const topGrip=ease((hinge-.15)/.62)
+    w=V(s*(.084-.044*topGrip),-.014+.071*topGrip,0).applyQuaternion(load.quaternion).add(load.position)
    }else if(id===24||id===25){
     w=load.position.clone().add(V(s*.088,id===25?.114:.005,0))
    }else if(one&&s<0){
     w=id===20?V(.173-.11*f,.532-.327*f,.45-.176*f):sh.clone().add(V(-.548,.207,.047))
    }else w=V(one?0:s*.084,one?.058:.002,0).applyQuaternion(load.quaternion).add(load.position)
-   const hint=id===27?V(s*.35,-.8,-.45):id===26?V(s*.57,-1+(s===side?2*pull:0),-.45+.49*pull):id===25?V(s*.48,-1,.12):id===28?V(s*.4,-1,-.46):one&&s>0?V(.38,.1,.7):id===19?V(s*.75,-1+1.82*f,1.05):V(s*.56,-1,-.22).applyQuaternion(torso.quaternion)
+   const hint=id===27?V(s*.56,-.67,-.12):id===26?(s===side?V(s,.19*pull,-.25):V(s,-1.1*pull,-.25)):id===25?V(s*.48,-1,.12):id===28?V(s*(.19+1.3*hinge),-1,-.46):one&&s>0?V(.38,.1,.7):id===19?V(s*.75,-1+1.82*f,1.05):V(s*.56,-1,-.22).applyQuaternion(torso.quaternion)
    e=joint(sh,w,.293,.318,hint)
    span(l.upper,sh,e);span(l.fore,e,w)
    l.hand.position.copy(w);l.shoulder.position.copy(sh);l.elbow.position.copy(e)
@@ -359,7 +375,8 @@ function mobilityDraw(){
  if(by('scrub'))by('scrub').value=Math.round(cycle*1000)
  const cues=[['Ustani s peta i podigni teret','Vrati teret pred prsa'],['Otvori grudni koš','Vrati se u poluklek'],['Pomjeri kukove u stranu','Vrati se u sredinu'],['Spusti se u iskorak','Podigni se iz iskoraka'],['Prenesi težinu na jednu stranu','Prenesi težinu na drugu stranu']]
  const dynamic=['Čučanj i predručenje|Ustani i spusti teret', 'Čučanj|Ustani|Potisak iznad glave|Vrati na prsa','Povuci desnom|Odloži i promijeni ruku|Povuci lijevom|Odloži i promijeni ruku','Zamah unazad|Preuzmi lijevom|Zamah unazad|Preuzmi desnom','Nabačaj do prsa|Spusti do kukova|Biceps pregib|Spusti na pod'][exercise-24]?.split('|')
- const label=mode===1?host.dataset.muscles:mode===2?host.dataset.guide:dynamic?dynamic[Math.floor(cycle*dynamic.length)%dynamic.length]:cues[exercise-19][+(cycle>=.5)]
+ const part=exercise===28?(cycle<.28?0:cycle<.5?1:cycle<.72?2:3):dynamic?Math.floor(cycle*dynamic.length)%dynamic.length:0
+ const label=mode===1?host.dataset.muscles:mode===2?host.dataset.guide:dynamic?dynamic[part]:cues[exercise-19][+(cycle>=.5)]
  if(by('cue').textContent!==label)by('cue').textContent=label
  by('trace').innerHTML=mode!==2?'':lines.map(path=>'<polyline fill="none" stroke-dasharray="4 4" points="'+path.map(v=>{const p=v.clone().project(cam);return [(1+p.x)*w/2,(1-p.y)*h/2].join(',')}).join(' ')+'"/>').join('')
 }
@@ -433,7 +450,7 @@ function setAreas(i){
  geo.attributes.zone.needsUpdate=true
 }
 let exercise=0,clip=null,ready=false,mirrorSign=1
-const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72,1.03,-.55,-.26,.97,.48,1.05,.74,.47,.92,.73]
+const profile=[.74,1.16,1.18,.51,1.06,1.23,1.05,.74,1.07,1.28,1.18,1.16,.52,.49,1.73,1.32,1.28,.59,.72,1.03,-.55,-.26,.97,.48,1.05,.74,.32,.85,.89]
 function stageFor(i){
  if(mobileRig)mobileRig.root.visible=i>=19
  athlete.visible=head.visible=body.visible=i<19
