@@ -593,7 +593,10 @@ async function mount(){
  mirrorSign=node.dataset.flip==='true'?-1:1
  canvas.style.transform=by('trace').style.transform='scaleX('+mirrorSign+')'
  stageFor(exercise)
- if(host.dataset.live!=='study'){speed=1;if(wasStudy){angle=exercise>=19?profile[exercise]:.69;zoom=1;cycle=0;mode=0}}
+ if(host.dataset.live!=='study'){
+  // Preserve walking and mobility cadence during guided sessions.
+  speed=exercise<19&&exercise!==17?1.25:1
+  if(wasStudy){angle=exercise>=19?profile[exercise]:.69;zoom=1;cycle=0;mode=0}}
  if(host.dataset.live==='study'){stopped=false;speed=1;cycle=0;mode=0;zoom=1;angle=profile[exercise]}
  const container=host.closest('.studio')
  function sync(){
